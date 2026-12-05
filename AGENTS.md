@@ -10,3 +10,8 @@
 - Si hay archivos `.editorconfig` en subdirectorios, aplica las reglas que correspondan al archivo modificado.
 - Si existe un formateador configurado en el proyecto, úsalo para comprobar el formato de los archivos modificados;
   evita reformatear archivos ajenos a la tarea.
+
+## Documentación bilingüe
+
+- Cualquier modificación de `README.md` debe mantener `README_es.md` sincronizado con contenido equivalente.
+- `README.md` debe estar en inglés y `README_es.md` en español, con enlaces recíprocos al principio.

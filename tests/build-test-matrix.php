@@ -20,9 +20,11 @@ $contract = new Contract();
 $baseline = $load(__DIR__ . '/../docs/integer-conformance.json');
 $coreBaseline = $load(__DIR__ . '/../docs/test-001-conformance.json');
 Contract::need($core['persistenceEvidence'] === false, 'Core simulation mislabeled');
-foreach ([$core,$crud,$integer,$baseline] as $input) {
+foreach ([$core,$crud,$integer] as $input) {
     Contract::same($input['contract'], $contract->sha, 'matrix contract revision');
 }
+// The checked-in INTEGER baseline is historical; fresh reports must match the adopted pin above.
+Contract::same($baseline['contract'], 'e3c2c08c93add63faebbe011a7e8e1ec3eccff2c', 'historical baseline revision');
 $matrix = ['feature' => 'ARP-TEST-002','contract' => $contract->sha,'baseline' => '3b7d55c',
     'environment' => array_intersect_key($crud, array_flip(['engine','php','client'])),
     'inventory' => 'docs/test-001-inventory.json','coreBaseline' => 'docs/test-001-conformance.json',
@@ -42,7 +44,7 @@ $matrix = ['feature' => 'ARP-TEST-002','contract' => $contract->sha,'baseline' =
         'The common adapter battery ran on MariaDB only. '
             . 'Other existing adapters may reuse it but have no new execution claim.'
     ]];
-$sets = ['write' => 'fixtures/crud/write/v1/cases.json','listGet' => 'fixtures/cds/listget/v1/cases.json'];
+$sets = ['write' => 'fixtures/crud/write/v1/cases.json','listGet' => 'fixtures/metadata/listget/v1/cases.json'];
 foreach ($sets as $kind => $path) {
     $cases = $contract->load($path)->cases;
     $ids = array_map(static fn($c) => $c->id, $cases);

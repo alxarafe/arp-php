@@ -4,6 +4,52 @@
 [ARP-INTEGER-002](integer-002.md) y su [matriz](integer-conformance.json) describen el candidato activo;
 las cifras, tipos y revisiones originales que siguen se conservan como evidencia histórica.
 
+## ARP-META-002B1 — Normalized contract paths
+
+The three pins now adopt `4e15c64c3e0cee881003d8bf6f41e09aafff415b` (META-001 and META-002A).
+Earlier revisions and results below remain historical. This adoption changes paths and revision guards only:
+
+- `schemas/cds/` → `schemas/metadata/` and `fixtures/cds/` → `fixtures/metadata/`.
+- Demo dictionary → `examples/demo/metadata/dictionary/demo.yaml`.
+- Demo logical → `examples/demo/metadata/modules/demo/logical/items.yaml`.
+- Demo projections → `examples/demo/metadata/modules/demo/projections/items-{public,summary}.yaml`.
+- The physical-store symlink rejection test points at the illustrative MariaDB observation under
+  `fixtures/metadata/v1/observations/`; it does not treat the fixture as a live database observation.
+
+Affected PHP fixtures/loaders, provider tests, demo composition/seed scripts and integration guards use only the
+normalized paths. CI already checks out commits from the `.ref` files, so no workflow changes are necessary.
+The isolated persistence runner hashes the nested demo metadata tree recursively instead of the former flat directory.
+PHP's embedded schemas, dictionary behavior, resolvers, providers, CRUD semantics and internal `Cds` names are unchanged.
+META-002A's three configuration contracts remain candidates, not implemented PHP capabilities: no connection config
+loader, metadata discovery, inferred defaults or automatic publication is added. Real physical data still comes from
+existing providers; demo targets and connections remain explicitly composed by the trusted server.
+
+Focused verification passed with PHP 8.6.0 and MariaDB 12.3.3, using the existing Docker mechanisms:
+
+- `test:conformance`: 428 shared dictionary checks, zero failures.
+- `test:cds-read`: 80 resolution and 11 intake cases, pinned-schema equality, source/column/chain budgets,
+  order, immutability and generation checks.
+- `test:crud`: 14 shared codec vectors and 76 unchanged UPDATE references.
+- `test:seed`: 11 CSV intake, mapping, validation and exact-integer groups.
+- `test:core`: 96/117 generic write and 49/93 generic LIST/GET vectors; no SQL evidence is inferred.
+- `test:adapter-port`: 10 shared port obligations; `test:core-classification`: 29 targeted regressions.
+- `providers/sql-listget-docker.py`: five physical observation scenarios plus nine additional cases,
+  16 physical-store groups, recovery in another container with zero observations, composite/simple LIST/GET.
+- `providers/crud-docker.py`: real CRUD, 10 adapter obligations, 46 shared native write vectors,
+  concurrency/transaction regressions, INTEGER (178 assertions) and CSV seed persistence/isolation/repeatability.
+- `tests/build-test-matrix.php`: fresh reports use the adopted pin; the checked-in INTEGER baseline retains its
+  explicitly checked historical pin. All earlier native guarantees are preserved. Combined integrated coverage is
+  53/117 write and 29/93 LIST/GET vectors; remaining vectors are unexecuted, not passes or complete conformance.
+- `demo/crud-run check`: 52 real HTTP/MariaDB requests, 30 seed rows preserved, plus the existing dictionary HTTP
+  checks (18 elements, 17 original type vectors, exact numbers, Unicode/JSON, errors, limits and restricted CORS).
+- PHPCS with the configured ruleset: all 17 modified PHP files passed. `git diff --check` passed.
+
+The contract checkout and inputs are read-only during tests. Reports are external temporary artifacts under
+`/tmp/arp-meta-002b1-{core,reads,crud}`; historical versioned reports are not rewritten as new evidence.
+The contract copy was made self-contained after Git alternates were unavailable inside Docker on the first attempt.
+No functional incompatibility was found. No browser, Java/.NET, other database engines or full contract-side suite ran.
+Connection/discovery execution remains pending META-002B work; this increment adopts paths only.
+
 ## PHP runtime support policy (2026-12-05)
 
 The **supported minimum PHP version is 8.6** (`composer.json`: `>=8.6`); there is no upper-version constraint.

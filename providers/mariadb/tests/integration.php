@@ -79,11 +79,11 @@ $admin->exec("INSERT INTO sentinel VALUES ('unchanged')");
 $setup = file_get_contents($root . '/examples/demo/sql/mariadb.sql');
 $admin->exec($setup);
 $engine = array_values(array_filter(
-    fixture('fixtures/cds/read/v1/database-cases.json')->engines,
+    fixture('fixtures/metadata/read/v1/database-cases.json')->engines,
     static fn($e) => $e->engine === 'mariadb'
 ))[0];
 $vector = array_values(array_filter(
-    fixture('fixtures/cds/read/v1/cases.json')->cases,
+    fixture('fixtures/metadata/read/v1/cases.json')->cases,
     static fn($c) => $c->id === $engine->resolutionCase
 ))[0];
 $definitions = $vector->input;

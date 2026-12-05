@@ -1,10 +1,14 @@
+[Spanish version](README_es.md)
+
 # ARP PHP dictionary and CDS read metadata
 
 Standalone Composer library implementing the approved, unpublished ARP-DICT-001
 candidate (`arp.dictionary/v1`), with all 11 scalar types and exact INTEGER capacities. No ERP, web framework,
 HTTP, SQL, ORM or persistence is required.
 
-**PHP 8.6 is the minimum supported version**, with no upper-version restriction in Composer. PHP 8.5 and earlier are unsupported. Development and acceptance target PHP 8.6; later versions are permitted but are not automatically certified without tests. The only direct
+**PHP 8.6 is the minimum supported version**, with no upper-version restriction in Composer. PHP 8.5 and earlier are
+unsupported. Development and acceptance target PHP 8.6; later versions are permitted but are not automatically certified
+without tests. The only direct
 runtime dependency is the independent `symfony/yaml` 8.2 component, not Symfony's
 framework. Its transitive dependency is `symfony/polyfill-ctype`. JSON, exact numeric arithmetic and portable
 patterns are implemented in this library; no BCMath or GMP extension is required.
@@ -89,8 +93,13 @@ Resource violations return `DICTIONARY_LIMIT_EXCEEDED`; unsupported syntax retur
 
 ## Reproduce acceptance tests
 
-`contract.ref`, `listget-contract.ref` and `write-contract.ref` pin the merged INTEGER contract
-`e3c2c08c93add63faebbe011a7e8e1ec3eccff2c` (arp-contract PR #20).
+`contract.ref`, `listget-contract.ref` and `write-contract.ref` pin the normalized metadata contract tree
+`4e15c64c3e0cee881003d8bf6f41e09aafff415b` (META-001 and META-002A).
+This adopts `schemas/metadata/`, `fixtures/metadata/` and `examples/demo/metadata/` paths only.
+META-002A connection and discovery configurations remain candidates: PHP does not load `databases.yaml`,
+`physical-bindings.yaml` or `metadata-discovery.yaml`, nor implement their defaults or discovery.
+The demo retains explicit trusted server composition. Internal `Cds` namespaces and public identities remain unchanged.
+See [adoption and verification](docs/conformance.md#arp-meta-002b1--normalized-contract-paths).
 [ARP-INTEGER-002](docs/integer-002.md) documents the incompatible type replacement, verified capabilities
 and remaining limitations. Earlier candidate/tag results remain historical evidence; no release is created here.
 Tests read its original manifest and fixtures directly; expected outcomes are
@@ -139,52 +148,52 @@ explicit invalidation, optional physical YAML persistence/recovery, isolated Doc
 LIST/GET decisions still pending.
 The pure dictionary/CDS resolver remains usable without SQL, HTTP, ORM or the adapter driver.
 
-## LIST/GET con PDO y MariaDB
+## LIST/GET with PDO and MariaDB
 
-La lectura neutral y el proveedor opcional MariaDB 12.3 se describen en
-[docs/sql-php-001.md](docs/sql-php-001.md), incluida la ejecución de pruebas sin BD y la integración real opcional.
-Ese informe conserva la evidencia anterior. La [matriz INTEGER](docs/integer-conformance.json)
-registra la cobertura actual contra los 93 vectores fijados por `listget-contract.ref`.
+Neutral reads and the optional MariaDB 12.3 provider are described in
+[docs/sql-php-001.md](docs/sql-php-001.md), including database-free tests and optional real integration.
+That report preserves earlier evidence. The [INTEGER matrix](docs/integer-conformance.json)
+records the earlier coverage of the 93 vectors also present at the current `listget-contract.ref` revision.
 
-## Estilo de código
+## Code style
 
-El código PHP sigue PSR-12. La configuración está en `phpcs.xml.dist` y las reglas de editor en `.editorconfig`:
+PHP code follows PSR-12. Configuration is in `phpcs.xml.dist` and editor rules are in `.editorconfig`:
 
 ```sh
-composer lint   # comprueba PSR-12
-composer fix    # aplica las correcciones automáticas
+composer lint   # check PSR-12
+composer fix    # apply automatic fixes
 ```
 
 ## Candidate managed writes on MariaDB
 
 [ARP-CRUD-001B](docs/crud-001b.md) implements a real CREATE/UPDATE/DELETE path over the existing `demo.items`
 definitions, catalog and LIST/GET providers. Writes use parameters, owned transactions, per-field UPDATE checks
-and read-bound DELETE evidence. The [current matrix](docs/integer-conformance.json) distinguishes
+and read-bound DELETE evidence. The [historical INTEGER matrix](docs/integer-conformance.json) distinguishes
 52 native shared write cases from 65 unexecuted vectors. The
 [earlier matrix](docs/crud-conformance.json) remains historical evidence.
 INTEGER supports signed/unsigned 8/16/32/64-bit capacities without aliases; complete CRUD conformance is not claimed.
 Run `providers/crud-docker.py` against the clean revision in `write-contract.ref` for reproducible isolated tests.
 
-## Carga inicial CSV para la demostración
+## Initial CSV loading for the demo
 
-[ARP-SEED-001](docs/seed-001.md) añade `CsvTable` y `CsvSeedLoader` para preparar `demo.items` desde un CSV UTF-8
-con cabecera, separador configurable, campos entrecomillados y valores exactos. La prevalidación completa reutiliza
-el camino CREATE de `CrudHost` sin DML; la carga usa el CREATE gestionado existente.
+[ARP-SEED-001](docs/seed-001.md) adds `CsvTable` and `CsvSeedLoader` to prepare `demo.items` from UTF-8 CSV
+with a header, configurable separator, quoted fields and exact values. Complete prevalidation reuses
+`CrudHost` CREATE without DML; loading uses the existing managed CREATE path.
 
 ```bash
-export ARP_WRITE_CONTRACT_PATH=/ruta/al/arp-contract-fijado
+export ARP_WRITE_CONTRACT_PATH=/path/to/pinned/arp-contract
 export ARP_DB_PASSWORD='...'
 php demo/seed/prepare.php --database=arp_seed_demo --host=127.0.0.1 --user=root
 composer test:seed
 ```
 
-La preparación solo acepta bases `arp_seed_*`, crea el esquema con el SQL de ejemplo del contrato y descarta
-únicamente la base nueva ante un error. Una segunda ejecución no duplica ni borra registros.
+Preparation only accepts `arp_seed_*` databases, creates the schema using the contract's example SQL and drops
+only the newly created database on failure. A second execution neither duplicates nor deletes records.
 
-## Separación de pruebas CRUD y SQL
+## Separation of CRUD and SQL tests
 
-[ARP-TEST-002](docs/test-002.md) cierra las dos discrepancias del núcleo sin modificar el contrato neutral.
-La [matriz actualizada](docs/test-002-conformance.json) registra 96 pases CRUD y 49 LIST/GET genéricos,
-sin excepciones ni opciones de tolerancia. `composer test:core` es estricto y obligatorio en CI.
-El [inventario ARP-TEST-001](docs/test-001-inventory.json) conserva la separación entre núcleo, adaptador e
-integración; sus matrices y brechas anteriores permanecen como evidencia histórica.
+[ARP-TEST-002](docs/test-002.md) closes the two core discrepancies without changing the neutral contract.
+The [updated matrix](docs/test-002-conformance.json) records 96 generic CRUD and 49 LIST/GET passes,
+without exceptions or tolerance options. `composer test:core` is strict and mandatory in CI.
+The [ARP-TEST-001 inventory](docs/test-001-inventory.json) preserves the separation between core, adapter and
+integration; its earlier matrices and gaps remain historical evidence.

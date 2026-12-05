@@ -133,19 +133,25 @@ try {
         'demo',
         'dictionary',
         'yaml',
-        file_get_contents($contract . '/examples/demo/cds/dictionary.yaml')
+        file_get_contents($contract . '/examples/demo/metadata/dictionary/demo.yaml')
     )])->catalog;
     if ($dictionary === null) {
         throw new SeedFailure('SEED_DICTIONARY_INVALID');
     }
     $definitions = (object)[
         'logical' => (object)['items' => Parser::parse(
-            file_get_contents($contract . '/examples/demo/cds/logical.yaml'),
+            file_get_contents($contract . '/examples/demo/metadata/modules/demo/logical/items.yaml'),
             'yaml'
         )],
         'projections' => (object)[
-            'public' => Parser::parse(file_get_contents($contract . '/examples/demo/cds/public.yaml'), 'yaml'),
-            'summary' => Parser::parse(file_get_contents($contract . '/examples/demo/cds/summary.yaml'), 'yaml')
+            'public' => Parser::parse(
+                file_get_contents($contract . '/examples/demo/metadata/modules/demo/projections/items-public.yaml'),
+                'yaml'
+            ),
+            'summary' => Parser::parse(
+                file_get_contents($contract . '/examples/demo/metadata/modules/demo/projections/items-summary.yaml'),
+                'yaml'
+            )
         ]
     ];
     $catalog = new PhysicalCatalog($dictionary, $definitions, ['items' => new MariaDbObservationProvider(

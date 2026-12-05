@@ -88,7 +88,7 @@ final class CoreSuite
             (array)Contract::copy($case->host ?? (object)[])
         );
         $engine = $host->engine ?? 'mariadb';
-        $physical = $this->contract->load('fixtures/cds/v1/observations/' . $engine . '.yaml');
+        $physical = $this->contract->load('fixtures/metadata/v1/observations/' . $engine . '.yaml');
         foreach ($physical->columns as $column) {
             foreach ($host->columnOverrides->{$column->name} ?? (object)[] as $name => $value) {
                 $column->$name = $value;
@@ -97,11 +97,15 @@ final class CoreSuite
         array_push($physical->columns, ...($host->additionalColumns ?? []));
         $physical->kind = $host->physicalKind ?? $physical->kind;
         $bundle = (object)['physical' => (object)['demo' => $physical],
-            'logical' => (object)['demo' => $this->contract->load('examples/demo/cds/logical.yaml')],
+            'logical' => (object)['demo' => $this->contract->load(
+                'examples/demo/metadata/modules/demo/logical/items.yaml'
+            )],
             'projections' => (object)[
-                'public' => $this->contract->load('examples/demo/cds/public.yaml'),
-                'summary' => $this->contract->load('examples/demo/cds/summary.yaml')]];
-        $catalog = $this->catalog($bundle, $this->contract->load('examples/demo/cds/dictionary.yaml'), true);
+                'public' => $this->contract->load('examples/demo/metadata/modules/demo/projections/items-public.yaml'),
+                'summary' => $this->contract->load(
+                    'examples/demo/metadata/modules/demo/projections/items-summary.yaml'
+                )]];
+        $catalog = $this->catalog($bundle, $this->contract->load('examples/demo/metadata/dictionary/demo.yaml'), true);
         $provider = new DeterministicProvider();
         $provider->rows = array_map(static fn($row) => (array)$row, $host->rows);
         $capable = ($host->capacity ?? 'verified') !== 'not-verified'
