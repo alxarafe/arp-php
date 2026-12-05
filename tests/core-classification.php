@@ -14,10 +14,12 @@ use Alxarafe\Arp\Dictionary\Internal\Projection;
 
 $contract = new Contract();
 $suite = new CoreSuite($contract);
-$dictionary = $contract->load('examples/demo/cds/dictionary.yaml');
-$bundle = (object)['physical' => (object)['demo' => $contract->load('fixtures/cds/v1/observations/mariadb.yaml')],
-    'logical' => (object)['demo' => $contract->load('examples/demo/cds/logical.yaml')],
-    'projections' => (object)['demo' => $contract->load('examples/demo/cds/public.yaml')]];
+$dictionary = $contract->load('examples/demo/metadata/dictionary/demo.yaml');
+$bundle = (object)['physical' => (object)['demo' => $contract->load('fixtures/metadata/v1/observations/mariadb.yaml')],
+    'logical' => (object)['demo' => $contract->load('examples/demo/metadata/modules/demo/logical/items.yaml')],
+    'projections' => (object)['demo' => $contract->load(
+        'examples/demo/metadata/modules/demo/projections/items-public.yaml'
+    )]];
 $catalog = $suite->catalog($bundle, $dictionary, true);
 $store = new DeterministicProvider();
 $store->rows = [['id' => '7','code' => 'A-007','rating' => '5']];

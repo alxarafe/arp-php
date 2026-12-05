@@ -157,8 +157,8 @@ check(
     $admin->query('SELECT token FROM __arp_cds_test_owner')->fetchColumn() === getenv('ARP_CDS_RUN_TOKEN'),
     'owned nonce before fixture DDL'
 );
-$products = Parser::parse(file_get_contents($root . '/fixtures/cds/listget/v1/products.json'), 'json');
-$vectors = Parser::parse(file_get_contents($root . '/fixtures/cds/listget/v1/cases.json'), 'json');
+$products = Parser::parse(file_get_contents($root . '/fixtures/metadata/listget/v1/products.json'), 'json');
+$vectors = Parser::parse(file_get_contents($root . '/fixtures/metadata/listget/v1/cases.json'), 'json');
 $dictionary = (new CatalogBuilder())->buildCatalog([new Source(
     'fixture',
     'products',

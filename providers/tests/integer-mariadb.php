@@ -66,11 +66,17 @@ $dictionary = (new CatalogBuilder())->buildCatalog([new Source(
     'integer',
     'dictionary',
     'yaml',
-    file_get_contents($root . '/examples/demo/cds/dictionary.yaml')
+    file_get_contents($root . '/examples/demo/metadata/dictionary/demo.yaml')
 )])->catalog;
-$logical = Parser::parse(file_get_contents($root . '/examples/demo/cds/logical.yaml'), 'yaml');
-$public = Parser::parse(file_get_contents($root . '/examples/demo/cds/public.yaml'), 'yaml');
-$summary = Parser::parse(file_get_contents($root . '/examples/demo/cds/summary.yaml'), 'yaml');
+$logical = Parser::parse(file_get_contents($root . '/examples/demo/metadata/modules/demo/logical/items.yaml'), 'yaml');
+$public = Parser::parse(
+    file_get_contents($root . '/examples/demo/metadata/modules/demo/projections/items-public.yaml'),
+    'yaml'
+);
+$summary = Parser::parse(
+    file_get_contents($root . '/examples/demo/metadata/modules/demo/projections/items-summary.yaml'),
+    'yaml'
+);
 $definitions = (object)['logical' => (object)['items' => $logical],
     'projections' => (object)['public' => $public,'summary' => $summary]];
 $context = ['identity' => 'integer-run','policyRevision' => 'p1'];
@@ -298,8 +304,8 @@ same($call($host, 'UPDATE', ['key' => $key($maximum),'changes' => ['rating' => '
 same(IntegerStatement::$dml, $before, 'denied uint64 operation zero DML');
 $allowed = true;
 // The new unsigned layout is replayed with original neutral requests and expected public responses.
-$products = Parser::parse(file_get_contents($root . '/fixtures/cds/listget/v1/products.json'), 'json');
-$readVectors = Parser::parse(file_get_contents($root . '/fixtures/cds/listget/v1/cases.json'), 'json');
+$products = Parser::parse(file_get_contents($root . '/fixtures/metadata/listget/v1/products.json'), 'json');
+$readVectors = Parser::parse(file_get_contents($root . '/fixtures/metadata/listget/v1/cases.json'), 'json');
 $layout = $products->layouts->unsigned64;
 $productDictionary = (new CatalogBuilder())->buildCatalog([new Source(
     'integer',

@@ -22,10 +22,10 @@ $report = ['feature' => 'ARP-TEST-002','layer' => 'generic-core','persistenceEvi
         'original-response','write-final-state','write-count','partial-write-fields','read-count','read-only'
     ],'write' => [],'listGet' => []];
 $failures = [];
-$sets = ['write' => 'fixtures/crud/write/v1/cases.json','listGet' => 'fixtures/cds/listget/v1/cases.json'];
+$sets = ['write' => 'fixtures/crud/write/v1/cases.json','listGet' => 'fixtures/metadata/listget/v1/cases.json'];
 foreach ($sets as $kind => $path) {
     $vectors = $contract->load($path);
-    $products = $kind === 'listGet' ? $contract->load('fixtures/cds/listget/v1/products.json') : null;
+    $products = $kind === 'listGet' ? $contract->load('fixtures/metadata/listget/v1/products.json') : null;
     foreach ($vectors->cases as $case) {
         $before = hash('sha256', \Alxarafe\Arp\Dictionary\Internal\Projection::encode($case));
         $reason = $kind === 'write' ? $suite->writeSkip($case) : $suite->readSkip($case, $vectors->defaults);

@@ -62,7 +62,7 @@ function reverseMembers(mixed $v): mixed
     return is_array($v) ? array_map(reverseMembers(...), $v) : $v;
 }
 $count = 0;
-foreach (fixture($root . '/fixtures/cds/read/v1/cases.json')->cases as $case) {
+foreach (fixture($root . '/fixtures/metadata/read/v1/cases.json')->cases as $case) {
     $path = $root . '/' . $case->dictionary;
     $built = (new CatalogBuilder())->buildCatalog([new Source(
         'fixture',
@@ -91,7 +91,9 @@ foreach (fixture($root . '/fixtures/cds/read/v1/cases.json')->cases as $case) {
     ++$count;
 }
 $intake = 0;
-foreach (Parser::parse(file_get_contents($root . '/fixtures/cds/read/v1/source-cases.json'), 'json')->cases as $case) {
+foreach (
+    Parser::parse(file_get_contents($root . '/fixtures/metadata/read/v1/source-cases.json'), 'json')->cases as $case
+) {
     $bytes = isset($case->bytesHex) ? hex2bin($case->bytesHex) : $case->text;
     $parsed = $resolver->parse(new Source('fixture', 's', $case->encoding, $bytes));
     if (isset($case->expectedError)) {
@@ -133,7 +135,7 @@ echo "PASS CDS read: $count resolution, $intake intake; order, immutability, gen
 foreach (['physical','logical','projection'] as $name) {
     if (
         file_get_contents(__DIR__ . '/../src/Cds/schemas/' . $name . '.schema.json')
-        !== file_get_contents($root . '/schemas/cds/v1/' . $name . '.schema.json')
+        !== file_get_contents($root . '/schemas/metadata/v1/' . $name . '.schema.json')
     ) {
         throw new RuntimeException('Schema drift');
     }

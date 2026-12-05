@@ -56,7 +56,7 @@ def start():
     save(state)
     try:
         contract = Path(os.environ.get('ARP_WRITE_CONTRACT_PATH', str(ROOT.parent / 'arp-contract'))).resolve()
-        if not (contract / 'examples/demo/cds/public.yaml').is_file():
+        if not (contract / 'examples/demo/metadata/modules/demo/projections/items-public.yaml').is_file():
             raise RuntimeError('Set ARP_WRITE_CONTRACT_PATH to the write-contract.ref checkout')
         revision = subprocess.check_output(['git', '-C', str(contract), 'rev-parse', 'HEAD'], text=True).strip()
         if revision != (ROOT / 'write-contract.ref').read_text().strip():

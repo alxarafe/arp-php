@@ -31,16 +31,22 @@ function crudComposition(): array
         throw new RuntimeException('Not a demo seed database');
     }
     $root = getenv('ARP_WRITE_CONTRACT_PATH') ?: getenv('ARP_CONTRACT_PATH');
-    $base = $root . '/examples/demo/cds/';
+    $base = $root . '/examples/demo/metadata/';
     $dictionary = (new CatalogBuilder())->buildCatalog([
-        new Source('demo', 'dictionary', 'yaml', file_get_contents($base . 'dictionary.yaml'))
+        new Source('demo', 'dictionary', 'yaml', file_get_contents($base . 'dictionary/demo.yaml'))
     ])->catalog;
     if ($dictionary === null) {
         throw new RuntimeException('Invalid demo dictionary');
     }
     $definitions = (object)[
-        'logical' => (object)['items' => Parser::parse(file_get_contents($base . 'logical.yaml'), 'yaml')],
-        'projections' => (object)['public' => Parser::parse(file_get_contents($base . 'public.yaml'), 'yaml')]
+        'logical' => (object)['items' => Parser::parse(
+            file_get_contents($base . 'modules/demo/logical/items.yaml'),
+            'yaml'
+        )],
+        'projections' => (object)['public' => Parser::parse(
+            file_get_contents($base . 'modules/demo/projections/items-public.yaml'),
+            'yaml'
+        )]
     ];
     $catalog = new PhysicalCatalog($dictionary, $definitions, ['items' => new MariaDbObservationProvider(
         $connect,

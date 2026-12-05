@@ -12,10 +12,12 @@ use Arp\Tests\{Contract,CoreSuite,DeterministicProvider,AdapterObligations};
 
 $contract = new Contract();
 $suite = new CoreSuite($contract);
-$dictionary = $contract->load('examples/demo/cds/dictionary.yaml');
-$bundle = (object)['physical' => (object)['demo' => $contract->load('fixtures/cds/v1/observations/mariadb.yaml')],
-    'logical' => (object)['demo' => $contract->load('examples/demo/cds/logical.yaml')],
-    'projections' => (object)['demo' => $contract->load('examples/demo/cds/public.yaml')]];
+$dictionary = $contract->load('examples/demo/metadata/dictionary/demo.yaml');
+$bundle = (object)['physical' => (object)['demo' => $contract->load('fixtures/metadata/v1/observations/mariadb.yaml')],
+    'logical' => (object)['demo' => $contract->load('examples/demo/metadata/modules/demo/logical/items.yaml')],
+    'projections' => (object)['demo' => $contract->load(
+        'examples/demo/metadata/modules/demo/projections/items-public.yaml'
+    )]];
 $catalog = $suite->catalog($bundle, $dictionary, true);
 $vectors = $contract->load('fixtures/crud/write/v1/cases.json');
 $seed = array_map(static fn($r) => (array)$r, $vectors->defaults->rows);

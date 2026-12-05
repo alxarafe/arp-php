@@ -12,7 +12,7 @@ import tempfile
 import time
 
 STACK = 'php'
-REF = '7a62bba0e8f84dbc198e837baf63fc7e0d8722e1'
+REF = '4e15c64c3e0cee881003d8bf6f41e09aafff415b'
 IMAGES = {'postgresql': 'postgres@sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81',
           'mariadb': 'mariadb@sha256:4ebbcf100a3ba320766dfa0e1af008df12261301db6ef72798c7650f70794aed'}
 
@@ -48,7 +48,7 @@ def main():
     output = options.output.resolve()
     assert not output.is_relative_to(source), 'Reports must be outside source tree'
     output.mkdir(parents=True, exist_ok=True)
-    logical_sources = sorted((contract / 'examples/demo/cds').glob('*.yaml'))
+    logical_sources = sorted((contract / 'examples/demo/metadata').rglob('*.yaml'))
     logical_hashes = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in logical_sources}
     before = inventory()
     preexisting_volumes = set(docker('volume', 'ls', '-q').split())

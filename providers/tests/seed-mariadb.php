@@ -59,15 +59,18 @@ $dictionary = (new CatalogBuilder())->buildCatalog([new Source(
     'demo',
     'dictionary',
     'yaml',
-    file_get_contents($contract . '/examples/demo/cds/dictionary.yaml')
+    file_get_contents($contract . '/examples/demo/metadata/dictionary/demo.yaml')
 )])->catalog;
 $definitions = (object)[
     'logical' => (object)['items' => Parser::parse(
-        file_get_contents($contract . '/examples/demo/cds/logical.yaml'),
+        file_get_contents($contract . '/examples/demo/metadata/modules/demo/logical/items.yaml'),
         'yaml'
     )],
     'projections' => (object)[
-        'public' => Parser::parse(file_get_contents($contract . '/examples/demo/cds/public.yaml'), 'yaml')
+        'public' => Parser::parse(
+            file_get_contents($contract . '/examples/demo/metadata/modules/demo/projections/items-public.yaml'),
+            'yaml'
+        )
     ]
 ];
 $catalog = new PhysicalCatalog($dictionary, $definitions, ['items' => new MariaDbObservationProvider(

@@ -71,7 +71,7 @@ $counted = new PersistCounted(new MariaDbObservationProvider(
     $key->schema,
     $key->table
 ));
-$cases = Parser::parse(file_get_contents($root . '/fixtures/cds/read/v1/cases.json'), 'json')->cases;
+$cases = Parser::parse(file_get_contents($root . '/fixtures/metadata/read/v1/cases.json'), 'json')->cases;
 $vector = array_values(array_filter($cases, static fn($c) => $c->id === 'mariadb-independent-identities'))[0];
 $definitions = $vector->input;
 $original = Projection::encode($definitions);
@@ -206,7 +206,7 @@ symlink('/work', $link);
 reject(static fn() => new FilePhysicalStore($link, ['/work',$root]), 'symlink root rejected');
 unlink($link);
 $catalog->invalidate();
-symlink($root . '/examples/demo/cds/items.physical.yaml', $path);
+symlink($root . '/fixtures/metadata/v1/observations/mariadb.yaml', $path);
 check(!$catalog->resolve()->valid, 'symlink file rejected');
 unlink($path);
 check($catalog->resolve()->valid, 'symlink recovery');
