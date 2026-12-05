@@ -54,7 +54,8 @@ El registro del servidor aporta la factoría MariaDB y las credenciales efímera
 base de la conexión cuando no se declara otro. Los defaults explícitos se aplican o se rechazan si son incompatibles.
 La aplicación debe mantener estable el árbol durante la carga; la imagen de demo contiene su instantánea de autoría.
 `ARP_DEMO_APPLICATION_ROOT` puede seleccionar otra raíz canónica confiable dentro del contenedor.
-Descubrir proyecciones no publica destinos: `demo.items` conserva su registro y autorización explícitos.
+Descubrir proyecciones no publica destinos: `config/publications.yaml` publica `demo.items` mediante su proyección.
+El registro deriva campos y operaciones del catálogo; conserva la autorización explícita y los ejecutores confiables.
 `check` también verifica conexiones primary/alternativa, introspección y conservación del catálogo ante fallos reales.
 Véanse [API y límites](../README_es.md) y [evidencia](../docs/conformance.md#arp-meta-002b2--configuration-and-discovery).
 

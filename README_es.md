@@ -220,3 +220,17 @@ y la autorización siguen siendo explícitas e independientes. El resolver de so
 `demo/application-minimal` lo demuestra sin diccionario ni archivo de presentación. Ejecutar
 `demo/crud-run check-minimal` para las comprobaciones HTTP/MariaDB; `check` conserva las pruebas con metadatos explícitos
 anteriores. `composer test:minimal-crud` ejecuta los 27 fixtures compartidos. Véase la [evidencia](docs/conformance.md).
+
+## Publicación declarativa
+
+ARP-META-006B fija el contrato `d7a6d289d3f4a74a229ea62b742d42a2d3e10f26`.
+`config/publications.yaml` utiliza `apiVersion: arp.publications/v1` y un mapa `publications` por destino público.
+Cada entrada puede seleccionar `projection` (por defecto: ID del destino) y `operations` (por defecto: operaciones
+de la proyección resuelta). Las operaciones explícitas solo pueden reducir ese conjunto; `[]` no permite ninguna.
+Los campos conservan el orden de la proyección. Un archivo ausente no publica destinos. Una carga inválida conserva
+el catálogo anterior y su registro de destinos. `ApplicationCatalog::targets()` proporciona los registros de los
+hosts; estos aplican la publicación además de la habilitación técnica y la autorización actual de la aplicación.
+Publicar no concede capacidades ni permisos. Ambas configuraciones de demo publican ahora `demo.items`
+declarativamente. `composer test:publications` verifica los 27 fixtures compartidos y las pruebas de recarga atómica
+y acceso en los hosts. Se mantienen las rutas HTTP y el aislamiento de la base de datos. No se introduce RBAC,
+un sistema de autenticación, publicación automática ni enrutamiento entre bases de datos.

@@ -131,6 +131,10 @@ final class ListGetHost
         $operation = is_string($request->operation ?? null) ? $request->operation : '';
         $registration = $this->active[$target] ?? null;
         self::need($registration !== null && in_array($operation, ['LIST','GET'], true), 'UNAVAILABLE');
+        self::need(!($this->catalog instanceof PublishedTargets)
+            || $this->catalog->permits($target, $operation, $registration), 'UNAVAILABLE');
+        self::need(!isset($registration['operations'])
+            || in_array($operation, $registration['operations'], true), 'UNAVAILABLE');
         $initial = $this->access($target, $operation, $context, $registration['fields']);
         $epoch = $this->epoch;
         self::shape($request, ['target','operation','inputs']);

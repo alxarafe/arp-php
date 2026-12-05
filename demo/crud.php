@@ -58,8 +58,8 @@ function crudComposition(): array
             );
         }]
     ], true);
-    $target = ['projection' => 'demo.items.public', 'fields' => ['id','code','rating'],
-        'operations' => ['LIST','GET','CREATE','UPDATE','DELETE'], 'defaultLimit' => 10, 'maxLimit' => 100];
+    $targets = $catalog->targets();
+    $target = $targets['demo.items'] ?? throw new RuntimeException('Demo target unavailable');
     $authorizer = static fn($target, $operation, $context): array => [
         'allowed' => $target === 'demo.items' && ($context['identity'] ?? '') === 'demo-local',
         'fields' => ['id','code','rating'], 'writableFields' => ['id','code','rating'],
@@ -69,7 +69,7 @@ function crudComposition(): array
         $catalog,
         new MariaDbRecordReader($connect, 2),
         new MariaDbRecordWriter($connect, 2),
-        ['demo.items' => $target],
+        $targets,
         $authorizer
     ), $target];
 }
@@ -114,7 +114,9 @@ function crudRoute(string $path, string $method, bool $allowedOrigin): void
         $model = ListGetHost::find($resolved->models, $projection->entity);
         // Publish logical form data only, never physical database/connection metadata.
         $fields = [];
-        foreach ($model->fields as $field) {
+        $modelFields = array_column($model->fields, null, 'name');
+        foreach ($registration['fields'] as $name) {
+            $field = $modelFields[$name];
             if (in_array($field->name, $registration['fields'], true)) {
                 $fields[] = ['name' => $field->name, 'type' => $field->type,
                     'constraints' => $field->constraints, 'label' => $field->label ?? $field->name,

@@ -4,6 +4,27 @@
 [ARP-INTEGER-002](integer-002.md) y su [matriz](integer-conformance.json) describen el candidato activo;
 las cifras, tipos y revisiones originales que siguen se conservan como evidencia histórica.
 
+## ARP-META-006B — Declarative publication
+
+All three `.ref` files pin `d7a6d289d3f4a74a229ea62b742d42a2d3e10f26` (META-006A, A14/A15, P02/D04).
+The publication schema is copied byte for byte. `Publications` validates references and operation subsets against
+resolved projections and derives ordered fields without duplicate declarations. `ApplicationCatalog` accepts the
+catalog and target registry only after all validation succeeds. Missing configuration produces an empty registry;
+empty/null documents, unknown properties, duplicates, missing references and operation expansions are rejected.
+`PublishedTargets` restricts both existing hosts on every request, including registrations retained across reloads.
+Trusted executor activation and the existing per-request authorizer remain independent and mandatory.
+
+Docker verification: 27 shared publication fixtures (25 documents and two duplicate-key YAML sources), shared
+YAML example, atomic reload/registry retention, absent configuration, manipulated writes, standalone LIST/GET
+restrictions and denied authorization. A non-root run also covers the discovery access-denial cases.
+Affected suites: discovery, minimal-crud, cds-read, listget, crud and core-contract; PHPCS and `git diff --check`.
+Both demo configurations obtain registrations from YAML, preserving HTTP and owned-database restrictions.
+`demo/crud-run check` and `check-minimal` each pass 52 real HTTP/MariaDB requests and preserve 30 seed rows;
+the original demo also passes the dictionary HTTP checks. Both pass seven resource-isolation rejection cases
+and real MariaDB configuration/discovery checks.
+No general audit, browser tests, RBAC, user management, permission DSL, automatic publication, cross-database
+routing, new HTTP contract or META-004/005 work is included. Historical evidence below retains its original pins.
+
 ## ARP-META-003B — Minimal declarative CRUD metadata
 
 The three `.ref` files now pin `e8e4aa55d818640c86e45e4ec37ae0761c5a3783` (META-003A).

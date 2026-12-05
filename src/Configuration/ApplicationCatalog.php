@@ -6,13 +6,14 @@ namespace Alxarafe\Arp\Dictionary\Configuration;
 
 use Alxarafe\Arp\Dictionary\{CatalogBuilder,Source};
 use Alxarafe\Arp\Dictionary\Internal\{Parser,Schema};
-use Alxarafe\Arp\Dictionary\Cds\{ReadCatalog,ReadPublication,ReadResolver,ReadResult};
+use Alxarafe\Arp\Dictionary\Cds\{ReadCatalog,ReadPublication,ReadResolver,ReadResult,PublishedTargets};
 use Alxarafe\Arp\Cds\Physical\PhysicalCatalog;
 
 /** Explicit startup/load only. The host serializes loads and freezes the application tree during each load. */
-final class ApplicationCatalog implements ReadCatalog
+final class ApplicationCatalog implements ReadCatalog, PublishedTargets
 {
     private ReadPublication $publication;
+    private array $targets = [];
 
     public function __construct(
         private readonly string $applicationRoot,
@@ -95,12 +96,37 @@ final class ApplicationCatalog implements ReadCatalog
         if (!$result->valid) {
             throw new ConfigurationFailure('CATALOG_INVALID');
         }
-        return $this->publication->publish($this->publication->beginGeneration(), $result);
+        $source = $files->config('publications', true);
+        $targets = $source === null ? [] : Publications::resolve(
+            $this->document($source),
+            $result->projection()->projections
+        );
+        $accepted = $this->publication->publish($this->publication->beginGeneration(), $result);
+        $this->targets = $targets;
+        return $accepted;
     }
 
     public function resolve(): ReadResult
     {
         return $this->current() ?? $this->load();
+    }
+
+    /** Host pagination bounds are technical configuration, never supplied by publication metadata. */
+    public function targets(int $defaultLimit = 10, int $maxLimit = 100): array
+    {
+        $this->resolve();
+        return array_map(static fn($target) => $target + [
+            'defaultLimit' => $defaultLimit, 'maxLimit' => $maxLimit
+        ], $this->targets);
+    }
+
+    public function permits(string $target, string $operation, array $registration): bool
+    {
+        $this->resolve();
+        $published = $this->targets[$target] ?? null;
+        return $published !== null && $published['projection'] === $registration['projection']
+            && $published['fields'] === $registration['fields']
+            && in_array($operation, $published['operations'], true);
     }
 
     public function current(): ?ReadResult
