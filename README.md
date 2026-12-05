@@ -4,10 +4,9 @@ Standalone Composer library implementing the approved, unpublished ARP-DICT-001
 candidate (`arp.dictionary/v1`), with all 11 scalar types and exact INTEGER capacities. No ERP, web framework,
 HTTP, SQL, ORM or persistence is required.
 
-**PHP 8.5 is the minimum supported version**, with no upper-version restriction in Composer. PHP 8.4 and earlier are unsupported. Development and acceptance target PHP 8.5; later versions are permitted but are not automatically certified without tests. The only direct
-runtime dependency is the independent `symfony/yaml` component, not Symfony's
-framework. Its transitive dependencies are `symfony/polyfill-ctype` and
-`symfony/deprecation-contracts`. JSON, exact numeric arithmetic and portable
+**PHP 8.6 is the minimum supported version**, with no upper-version restriction in Composer. PHP 8.5 and earlier are unsupported. Development and acceptance target PHP 8.6; later versions are permitted but are not automatically certified without tests. The only direct
+runtime dependency is the independent `symfony/yaml` 8.2 component, not Symfony's
+framework. Its transitive dependency is `symfony/polyfill-ctype`. JSON, exact numeric arithmetic and portable
 patterns are implemented in this library; no BCMath or GMP extension is required.
 
 ## Public API
@@ -112,7 +111,7 @@ The structural command needs Python 3 with the contract's `tools/requirements.tx
 It runs the contract's own schema/integrity checks and checker regression tests;
 these are separate from PHP semantic conformance.
 
-The existing local PHP 8.5 image can run Composer and PHP tests in an isolated
+A local PHP 8.6 image can run Composer and PHP tests in an isolated
 container, without launching or modifying `arp-php-test` or any database:
 
 ```sh

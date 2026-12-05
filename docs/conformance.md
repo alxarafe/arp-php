@@ -4,11 +4,28 @@
 [ARP-INTEGER-002](integer-002.md) y su [matriz](integer-conformance.json) describen el candidato activo;
 las cifras, tipos y revisiones originales que siguen se conservan como evidencia histórica.
 
-## PHP runtime support policy (2026-11-15)
+## PHP runtime support policy (2026-12-05)
 
-The **supported minimum PHP version is 8.5** (`composer.json`: `>=8.5`); there is no upper-version constraint. PHP 8.4 and earlier are **not supported**, even though the earlier PHP 8.4.26 execution results remain recorded below as historical test evidence. Passing those historical tests does not extend the support policy. PHP 8.6 or newer is permitted by the Composer constraint but must be tested separately before any conformance claim.
+The **supported minimum PHP version is 8.6** (`composer.json`: `>=8.6`); there is no upper-version constraint.
+PHP 8.5 and earlier are **not supported**, even though the earlier PHP 8.4.26 and 8.5.11 execution results remain
+recorded below as historical test evidence. Passing those historical tests does not extend the support policy.
+PHP 8.6 was verified against the current contract pin and stable dependencies before this policy change.
 
-This policy correction does not change the public API, scalar behavior, normative fixtures, or the RC1 contract pin.
+This policy correction does not change the public API, scalar behavior, normative fixtures, or the contract pin.
+
+## PHP 8.6 and stable dependency update — 2026-12-05
+
+- Runtime: PHP 8.6.0 / Zend 4.6.0 CLI ZTS from the official `php:8.6-cli-bookworm` image.
+- Dependencies: `symfony/yaml` 8.2.0, `symfony/polyfill-ctype` 1.37.0 and
+  `squizlabs/php_codesniffer` 4.0.4; no beta, RC or development package is used.
+- Contract pins are unchanged: `contract.ref`, `listget-contract.ref` and `write-contract.ref` still point to
+  `e3c2c08c93add63faebbe011a7e8e1ec3eccff2c`.
+- `composer test`: 428 shared contract checks and 25 runtime groups passed with zero failures.
+- Native MariaDB 12.3 integration: CRUD, INTEGER and CSV seed suites passed without changing the engine version.
+- `composer validate --strict`, `composer check-platform-reqs`, PHPCS PSR-12 (86/86 files), PHP syntax checks,
+  `tests/structure.sh` (contract tools and 214 unit tests) and `git diff --check` passed.
+- YAML intake was rechecked against the new parser: duplicate keys, including those whose previous value is
+  `null`, are rejected; exact scalar, block and large-integer projections remain unchanged.
 
 ## Candidate v0.1.0-rc.1 validation — 2026-11-15
 

@@ -63,19 +63,8 @@ final class Parser
                 $value = self::jsonNode($bytes, $i);
             } elseif ($encoding === 'yaml') {
                 [$bytes,$integerMarkers] = self::yamlGuard($bytes);
-                // Symfony 7 emits a deprecation (rather than throwing) for duplicates
-                // whose previous value is null. Turn that specific intake defect into rejection.
-                set_error_handler(static function (int $severity, string $message): bool {
-                    if ($severity === E_USER_DEPRECATED && str_contains($message, 'Duplicate key')) {
-                        self::invalid();
-                    }
-                    return false;
-                }, E_USER_DEPRECATED);
-                try {
-                    $value = Yaml::parse($bytes, Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE | Yaml::PARSE_OBJECT_FOR_MAP);
-                } finally {
-                    restore_error_handler();
-                }
+                // Symfony 8 rejects duplicate keys with ParseException, including null overwrites.
+                $value = Yaml::parse($bytes, Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE | Yaml::PARSE_OBJECT_FOR_MAP);
                 $value = self::restoreIntegers($value, $integerMarkers);
             } else {
                 self::invalid();
