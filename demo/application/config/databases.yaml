@@ -1,0 +1,4 @@
+apiVersion: arp.databases/v1
+databases:
+  primary:
+    driver: mariadb

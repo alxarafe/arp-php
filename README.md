@@ -40,7 +40,7 @@ $result = $catalog->validate('finance.amount', '1.2300');
 
 `Source` holds immutable bytes and opaque provider/source identities. Applications
 supply explicit snapshots, including bytes obtained by their own file/package
-adapters. The library does not discover modules, read files or fetch URLs.
+adapters. This dictionary API performs no discovery or I/O. The optional application loader below reads trusted files.
 
 `CatalogBuilder::buildCatalog(iterable<Source>): BuildResult` validates the complete
 selection and rejects duplicate IDs. It returns either one immutable `Catalog`
@@ -95,11 +95,23 @@ Resource violations return `DICTIONARY_LIMIT_EXCEEDED`; unsupported syntax retur
 
 `contract.ref`, `listget-contract.ref` and `write-contract.ref` pin the normalized metadata contract tree
 `4e15c64c3e0cee881003d8bf6f41e09aafff415b` (META-001 and META-002A).
-This adopts `schemas/metadata/`, `fixtures/metadata/` and `examples/demo/metadata/` paths only.
-META-002A connection and discovery configurations remain candidates: PHP does not load `databases.yaml`,
-`physical-bindings.yaml` or `metadata-discovery.yaml`, nor implement their defaults or discovery.
-The demo retains explicit trusted server composition. Internal `Cds` namespaces and public identities remain unchanged.
-See [adoption and verification](docs/conformance.md#arp-meta-002b1--normalized-contract-paths).
+META-002B2 implements the pinned configuration/discovery candidates through
+`Alxarafe\Arp\Dictionary\Configuration\ApplicationCatalog($canonicalApplicationRoot, $registry, $writeOperations)`.
+Call `load()` explicitly at startup; `resolve()` reuses the accepted snapshot (or loads once).
+`config/databases.yaml` is required. Missing `physical-bindings.yaml` means empty bindings;
+missing `metadata-discovery.yaml` means `roots: [metadata]`. Present invalid or inaccessible files fail.
+The registry maps opaque settings references to `['driver' => string, 'factory' => Closure]`.
+The factory receives `(string $physicalId, array $target)` with separate connection/table/database/schema components;
+it must apply supplied defaults/overrides or fail. Secrets and provider defaults belong to this trusted application code.
+There is no variable interpolation or automatic publication. A failed `load()` throws `ConfigurationFailure`
+and preserves the previous snapshot and generation. Without a previous snapshot startup fails.
+The host must serialize access and keep the canonical application tree stable during loading, for example by using
+an immutable deployment snapshot. Dynamic reload is outside this increment.
+
+The CRUD demo uses `demo/application/` (including default discovery) and retains its explicit target registration.
+`ARP_DEMO_APPLICATION_ROOT` can select another trusted application root inside its container.
+Internal `Cds` namespaces and public identities remain unchanged. See
+[implementation and Docker evidence](docs/conformance.md#arp-meta-002b2--configuration-and-discovery).
 [ARP-INTEGER-002](docs/integer-002.md) documents the incompatible type replacement, verified capabilities
 and remaining limitations. Earlier candidate/tag results remain historical evidence; no release is created here.
 Tests read its original manifest and fixtures directly; expected outcomes are

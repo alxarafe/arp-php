@@ -4,6 +4,65 @@
 [ARP-INTEGER-002](integer-002.md) y su [matriz](integer-conformance.json) describen el candidato activo;
 las cifras, tipos y revisiones originales que siguen se conservan como evidencia histórica.
 
+## ARP-META-002B2 — Configuration and discovery
+
+Implements only META-002A from the unchanged three `.ref` pins at `4e15c64`.
+The sections below retain historical evidence, including capabilities that were pending at B1.
+No contractual incompatibility requiring a new decision was found. The configuration schemas are copied byte for byte
+into `src/Configuration/schemas/`; the new test verifies them against the pinned checkout.
+
+New classes in `Alxarafe\Arp\Dictionary\Configuration`:
+
+- `Connections`: validates versioned config, all binding connections (including unused bindings), registry entries,
+  primary/explicit selection, independent overrides, settingsRef fallback and separate physical components.
+- `ApplicationFiles`: confines traversal to explicit relative roots; rejects symlinks in path components and every entry,
+  including broken links and ignored extensions. Enumeration, stat and read failures abort the whole candidate.
+  Optional config defaults activate only for a genuinely absent final entry.
+- `ApplicationCatalog`: parses authoring snapshots, indexes typed identities, obtains provider observations and accepts
+  a complete valid candidate atomically. Failed explicit loads preserve the previous result and generation.
+- `ConfigurationFailure`: sanitized failures without configuration contents, credentials or provider exception messages.
+
+`Internal\Schema` is the existing schema interpreter extracted from `ReadResolver`, shared without changing its rules.
+Reused: `Source`, `Parser`, `CatalogBuilder`/`Catalog`, `ReadResolver`, `ReadPublication`, `PhysicalCatalog`, existing
+`PhysicalObservationProvider` implementations, MariaDB reader/writer and `CrudHost`/`ListGetHost`.
+Dictionary IDs remain element IDs; equal IDs in different types are allowed. Reference/cycle/constraint validation
+remains in the existing resolver. Physical authoring is rejected; observations come only from registered providers.
+
+The demo now owns `demo/application/config/databases.yaml` and the three original authoring documents copied from the
+pinned demo. It uses the default metadata root and external primary factory with provider database fallback.
+Its target/field/operation registration, authorization and HTTP behavior remain explicit. No generated physical files,
+new dependencies, DDL, namespace migration, public versions or automatic target publication are introduced.
+
+Docker verification (PHP 8.6.0; MariaDB 12.3):
+
+- `composer test:discovery`, run as UID 1000: all **11 original shared resolution fixtures**, primary/alternative,
+  registry fallback, default root, overlapping roots, JSON/YML, typed IDs and **28 rejection/atomicity cases** passed.
+  Includes duplicates in all authoring types, unknown/physical formats, dictionary/model references, cycles,
+  missing connections/registry/provider, invalid/missing config and roots, access failures and symlinks.
+  Each rejection is checked both with and without a previously accepted catalog.
+  Root bypasses mode bits; the runner explicitly reports four access cases as unexecuted when run as root.
+  The recorded acceptance run executed all four as non-root.
+- Directly affected suites passed: `test:cds-read` (80 resolution and 11 intake vectors plus existing boundary groups),
+  `test:runtime` (25 groups), `test:listget`, `test:crud` (14 codecs and 76 UPDATE references), `test:seed` (11 groups).
+- `tests/discovery-mariadb.php`: real primary composition, alternative registry connection with explicit database,
+  introspection, missing SQL resource and factory failure preserving the accepted catalog passed.
+  `demo/crud-run check` now includes this integration after seeding its isolated database.
+- Dockerized `demo/check-crud-http.py`: **52 actual HTTP/MariaDB requests**, five CRUD operations and 30 seed rows
+  preserved. Dockerized `demo/check-http.py`: dictionary host, 18 elements, 17 original type vectors, exact numbers,
+  Unicode/JSON, errors, limits and restricted CORS passed. Owned containers/network/volumes removed afterwards.
+- PHPCBF applied only to changed PHP files; full PHPCS and `git diff --check` passed.
+
+Reproduce the generic checks in the project's PHP 8.6 test image, with the repository mounted at `/app` and the pinned
+contract mounted read-only at `/contract`, using `--user 1000:1000`, `ARP_CONTRACT_PATH=/contract` and
+`ARP_WRITE_CONTRACT_PATH=/contract`. Run the listed Composer scripts and `composer lint` there.
+The HTTP check clients can run in `python:3.12-slim` with host networking against the loopback-only demo.
+
+Limits: the trusted host must serialize loads and guarantee a stable canonical application tree throughout each load
+(e.g. immutable deployment snapshot). Registry factories must apply supplied components or fail; engine-specific
+namespace mapping remains in the adapter composition. No dynamic reload, META-003 optional logical grammar, new
+engines or browser tests. Credentials remain in the external registry and the runner's private ephemeral environment.
+Only MariaDB receives live database evidence in this increment; shared resolution fixtures cover engine-neutral rules.
+
 ## ARP-META-002B1 — Normalized contract paths
 
 The three pins now adopt `4e15c64c3e0cee881003d8bf6f41e09aafff415b` (META-001 and META-002A).

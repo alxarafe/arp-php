@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Alxarafe\Arp\Cds\Physical\{MariaDbObservationProvider,PhysicalCatalog};
-use Alxarafe\Arp\Dictionary\{CatalogBuilder,Source};
+use Alxarafe\Arp\Cds\Physical\MariaDbObservationProvider;
+use Alxarafe\Arp\Dictionary\Configuration\ApplicationCatalog;
 use Alxarafe\Arp\Dictionary\Cds\{CrudHost,ListGetHost};
 use Alxarafe\Arp\Dictionary\Internal\{Parser,Projection};
 use Alxarafe\Arp\MariaDb\{MariaDbRecordReader,MariaDbRecordWriter};
@@ -30,32 +30,29 @@ function crudComposition(): array
     if ($pdo->query('SELECT token FROM __arp_seed_owner LIMIT 1')->fetchColumn() !== 'arp.seed.demo/1') {
         throw new RuntimeException('Not a demo seed database');
     }
-    $root = getenv('ARP_WRITE_CONTRACT_PATH') ?: getenv('ARP_CONTRACT_PATH');
-    $base = $root . '/examples/demo/metadata/';
-    $dictionary = (new CatalogBuilder())->buildCatalog([
-        new Source('demo', 'dictionary', 'yaml', file_get_contents($base . 'dictionary/demo.yaml'))
-    ])->catalog;
-    if ($dictionary === null) {
-        throw new RuntimeException('Invalid demo dictionary');
-    }
-    $definitions = (object)[
-        'logical' => (object)['items' => Parser::parse(
-            file_get_contents($base . 'modules/demo/logical/items.yaml'),
-            'yaml'
-        )],
-        'projections' => (object)['public' => Parser::parse(
-            file_get_contents($base . 'modules/demo/projections/items-public.yaml'),
-            'yaml'
-        )]
-    ];
-    $catalog = new PhysicalCatalog($dictionary, $definitions, ['items' => new MariaDbObservationProvider(
-        $connect,
-        'primary',
-        'demo.items',
-        $database,
-        'items',
-        2
-    )], true);
+    $applicationRoot = getenv('ARP_DEMO_APPLICATION_ROOT') ?: __DIR__ . '/application';
+    $catalog = new ApplicationCatalog($applicationRoot, [
+        'primary' => ['driver' => 'mariadb', 'factory' => static function (
+            string $id,
+            array $target
+        ) use (
+            $connect,
+            $database
+        ): MariaDbObservationProvider {
+            // MariaDB uses one namespace. Conflicting explicit components must fail, never be ignored.
+            if (isset($target['database'], $target['schema']) && $target['database'] !== $target['schema']) {
+                throw new RuntimeException('Conflicting MariaDB namespace');
+            }
+            return new MariaDbObservationProvider(
+                $connect,
+                $target['connection'],
+                $id,
+                $target['database'] ?? $target['schema'] ?? $database,
+                $target['table'],
+                2
+            );
+        }]
+    ], true);
     $target = ['projection' => 'demo.items.public', 'fields' => ['id','code','rating'],
         'operations' => ['LIST','GET','CREATE','UPDATE','DELETE'], 'defaultLimit' => 10, 'maxLimit' => 100];
     $authorizer = static fn($target, $operation, $context): array => [

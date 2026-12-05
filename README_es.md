@@ -40,7 +40,7 @@ $result = $catalog->validate('finance.amount', '1.2300');
 
 `Source` contiene bytes inmutables e identidades opacas de proveedor y fuente. Las aplicaciones proporcionan
 instantáneas explícitas, incluidos los bytes obtenidos por sus propios adaptadores de archivos o paquetes.
-La biblioteca no descubre módulos, lee archivos ni obtiene URLs.
+Esta API de diccionario no realiza descubrimiento ni E/S. El cargador opcional descrito abajo lee archivos confiables.
 
 `CatalogBuilder::buildCatalog(iterable<Source>): BuildResult` valida toda la selección y rechaza IDs duplicados.
 Devuelve un `Catalog` inmutable o incidencias sin catálogo. Los errores de definición se detienen en el primer defecto;
@@ -93,11 +93,23 @@ Las infracciones de recursos producen `DICTIONARY_LIMIT_EXCEEDED`; la sintaxis n
 
 `contract.ref`, `listget-contract.ref` y `write-contract.ref` fijan el árbol contractual con metadatos normalizados
 `4e15c64c3e0cee881003d8bf6f41e09aafff415b` (META-001 y META-002A).
-Se adoptan únicamente las rutas `schemas/metadata/`, `fixtures/metadata/` y `examples/demo/metadata/`.
-Las configuraciones de conexión y descubrimiento de META-002A siguen siendo candidatas: PHP no carga `databases.yaml`,
-`physical-bindings.yaml` ni `metadata-discovery.yaml`, ni implementa sus valores predeterminados o descubrimiento.
-La demo mantiene la composición explícita del servidor confiable. Los namespaces internos `Cds` y las identidades
-públicas no cambian. Véase [adopción y verificación](docs/conformance.md#arp-meta-002b1--normalized-contract-paths).
+META-002B2 implementa los candidatos fijados de configuración y descubrimiento mediante
+`Alxarafe\Arp\Dictionary\Configuration\ApplicationCatalog($canonicalApplicationRoot, $registry, $writeOperations)`.
+Llamar a `load()` explícitamente al arrancar; `resolve()` reutiliza la instantánea aceptada (o carga una vez).
+`config/databases.yaml` es obligatorio. La ausencia de `physical-bindings.yaml` equivale a vinculaciones vacías;
+la ausencia de `metadata-discovery.yaml` equivale a `roots: [metadata]`. Un archivo presente inválido o inaccesible falla.
+El registro asocia referencias opacas de configuración con `['driver' => string, 'factory' => Closure]`.
+La factoría recibe `(string $physicalId, array $target)` con componentes separados connection/table/database/schema;
+debe aplicar los defaults y overrides recibidos o fallar. Los secretos y defaults del proveedor pertenecen a la aplicación.
+No se interpolan variables ni se publican destinos automáticamente. Un `load()` fallido lanza `ConfigurationFailure`
+y conserva la instantánea y generación previas. Sin instantánea previa, falla el arranque.
+El host debe serializar el acceso y mantener estable el árbol canónico durante la carga, por ejemplo mediante
+una instantánea inmutable del despliegue. La recarga dinámica queda fuera de este incremento.
+
+La demo CRUD utiliza `demo/application/` (con descubrimiento predeterminado) y mantiene el registro explícito del destino.
+`ARP_DEMO_APPLICATION_ROOT` permite elegir otra raíz de aplicación confiable dentro de su contenedor.
+Los namespaces internos `Cds` y las identidades públicas no cambian. Véase
+[implementación y evidencia Docker](docs/conformance.md#arp-meta-002b2--configuration-and-discovery).
 [ARP-INTEGER-002](docs/integer-002.md) documenta la sustitución incompatible de tipos, las capacidades verificadas
 y las limitaciones restantes. Los resultados de candidatos o etiquetas anteriores siguen siendo evidencia histórica;
 no se crea ninguna versión publicada aquí. Las pruebas leen directamente el manifiesto y los fixtures originales;
