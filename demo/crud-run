@@ -121,6 +121,10 @@ if __name__ == '__main__':
     elif action == 'check':
         start()
         try:
+            docker('exec', json.loads(STATE.read_text())['app'], 'php', 'tests/demo-isolation.php')
+            print('Demo resource isolation passed')
+            docker('exec', json.loads(STATE.read_text())['app'], 'php', 'tests/discovery-mariadb.php')
+            print('MariaDB configuration/discovery integration passed')
             env = dict(os.environ, ARP_DEMO_CRUD_TOKEN=json.loads(STATE.read_text())['token'])
             subprocess.run([sys.executable, str(ROOT / 'demo/check-crud-http.py')], env=env, check=True)
             env.update(ARP_DEMO_CRUD_ENABLED='1', ARP_CONTRACT_PATH=os.environ.get(

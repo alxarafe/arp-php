@@ -46,6 +46,18 @@ curl -H "Authorization: Bearer $ARP_DEMO_CRUD_TOKEN" http://127.0.0.1:5300/demo/
 Las rutas de diccionario y `demo/run` anteriores siguen disponibles. La imagen CRUD tiene su propio
 `Dockerfile.crud`; no activar credenciales CRUD en la imagen antigua de solo diccionario.
 
+## Configuración y metadatos
+
+La composición utiliza `ApplicationCatalog` sobre `demo/application/`: `config/databases.yaml` declara el driver y
+la referencia implícita `primary` del registro confiable. Al faltar bindings y raíces se usan mapa vacío y `metadata/`.
+El registro del servidor aporta la factoría MariaDB y las credenciales efímeras; el proveedor conserva el default de
+base de la conexión cuando no se declara otro. Los defaults explícitos se aplican o se rechazan si son incompatibles.
+La aplicación debe mantener estable el árbol durante la carga; la imagen de demo contiene su instantánea de autoría.
+`ARP_DEMO_APPLICATION_ROOT` puede seleccionar otra raíz canónica confiable dentro del contenedor.
+Descubrir proyecciones no publica destinos: `demo.items` conserva su registro y autorización explícitos.
+`check` también verifica conexiones primary/alternativa, introspección y conservación del catálogo ante fallos reales.
+Véanse [API y límites](../README_es.md) y [evidencia](../docs/conformance.md#arp-meta-002b2--configuration-and-discovery).
+
 ## Seguridad del transporte
 
 Todas las rutas CRUD requieren `Authorization: Bearer TOKEN` (mínimo 32 caracteres configurados).
