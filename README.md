@@ -222,3 +222,16 @@ remain explicit and independent. The read-only resolver still rejects candidate 
 `demo/application-minimal` demonstrates this without a dictionary or presentation file. Run
 `demo/crud-run check-minimal` for the HTTP/MariaDB checks; `check` keeps the previous explicit metadata checks.
 `composer test:minimal-crud` runs the 27 shared fixtures. See [acceptance evidence](docs/conformance.md).
+
+## Declarative publication
+
+ARP-META-006B pins contract `d7a6d289d3f4a74a229ea62b742d42a2d3e10f26`.
+`config/publications.yaml` uses `apiVersion: arp.publications/v1` and a `publications` map keyed by public target.
+Each entry optionally selects `projection` (default: target ID) and `operations` (default: resolved projection
+operations). Explicit operations may only reduce that set; `[]` allows none. Fields retain projection order.
+An absent file publishes nothing. Invalid loads retain both the previous catalog and its target registry.
+`ApplicationCatalog::targets()` supplies host registrations; hosts enforce publication in addition to technical
+activation and current application authorization. Publication grants neither capabilities nor permissions.
+Both demo configurations now publish `demo.items` declaratively. `composer test:publications` verifies the 27
+shared publication fixtures plus atomic reload and host access checks. HTTP routes and database isolation remain
+unchanged. No RBAC, authentication system, automatic publication or cross-database routing is introduced.

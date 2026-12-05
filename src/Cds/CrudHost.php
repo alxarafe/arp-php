@@ -215,6 +215,8 @@ final class CrudHost
         $registration = $this->active[$target] ?? null;
         WriteFailure::need($registration !== null && in_array($op, ['CREATE','UPDATE','DELETE'], true)
             && in_array($op, $registration['operations'] ?? [], true), 'UNAVAILABLE');
+        WriteFailure::need(!($this->catalog instanceof PublishedTargets)
+            || $this->catalog->permits($target, $op, $registration), 'UNAVAILABLE');
         $access = $this->access($target, $op, $context);
         self::shape($request, ['target','operation','inputs'], ['target','operation','inputs']);
         WriteFailure::need(is_string($context['identity'] ?? null)

@@ -39,6 +39,11 @@ try {
         $defaultConfig . '    database: ' . $database . "\n    schema: " . $database
     );
     file_put_contents($base . '/config/physical-bindings.yaml', $bindings . '    table: items');
+    copy(
+        __DIR__ . '/../demo/application/metadata/modules/demo/projections/items-public.yaml',
+        $base . '/metadata/projection.yaml'
+    );
+    copy(__DIR__ . '/../demo/application/config/publications.yaml', $base . '/config/publications.yaml');
     [$catalog] = crudComposition();
     Contract::need($catalog->resolve()->valid, 'Explicit owned resource remains accepted');
     foreach ($cases as $label => [$config, $binding]) {
@@ -52,14 +57,15 @@ try {
         }
         file_put_contents($logicalPath, $label === 'other abstract resource'
             ? str_replace('physical: demo.items', 'physical: other.items', $logical) : $logical);
-        [$candidate] = crudComposition();
+        $candidate = null;
         try {
+            [$candidate] = crudComposition();
             $candidate->resolve();
             throw new RuntimeException('Unsafe demo configuration accepted: ' . $label);
         } catch (ConfigurationFailure $error) {
             // Factory rejection precedes observe()/SQL on the selected resource; observation errors differ.
             Contract::need($error->reason === 'PROVIDER_UNAVAILABLE', 'Rejected before observation: ' . $label);
-            Contract::need($candidate->current() === null, 'No unsafe catalog accepted: ' . $label);
+            Contract::need($candidate === null || $candidate->current() === null, 'No unsafe catalog accepted: ' . $label);
         }
     }
     echo "PASS demo isolation: owned resource accepted; 7 incompatible configurations rejected before observation.\n";
@@ -72,6 +78,7 @@ try {
     foreach (glob($base . '/config/*') as $file) {
         unlink($file);
     }
+    unlink($base . '/metadata/projection.yaml');
     unlink($logicalPath);
     unlink($base . '/metadata/dictionary.yaml');
     rmdir($base . '/metadata');

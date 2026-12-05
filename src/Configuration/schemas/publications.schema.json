@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://alxarafe.org/arp/drafts/config/v1/publications.schema.json",
+  "title": "ARP-META-006A candidate declarative publications (not published)",
+  "type": "object",
+  "required": [
+    "apiVersion",
+    "publications"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "arp.publications/v1"
+    },
+    "publications": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z][A-Za-z0-9_-]*(\\.[A-Za-z][A-Za-z0-9_-]*)+$",
+        "maxLength": 128
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "projection": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]*(\\.[A-Za-z][A-Za-z0-9_-]*)+$",
+            "maxLength": 128,
+            "description": "If absent, use the public target identifier. Must reference an existing resolved projection."
+          },
+          "operations": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "LIST",
+                "GET",
+                "CREATE",
+                "UPDATE",
+                "DELETE"
+              ]
+            },
+            "description": "If absent, inherit resolved projection operations; empty means none. Explicit operations must be a subset. Grants no capability or authorization."
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
