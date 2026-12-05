@@ -207,3 +207,16 @@ La [matriz actualizada](docs/test-002-conformance.json) registra 96 pases CRUD y
 sin excepciones ni opciones de tolerancia. `composer test:core` es estricto y obligatorio en CI.
 El [inventario ARP-TEST-001](docs/test-001-inventory.json) conserva la separación entre núcleo, adaptador e
 integración; sus matrices y brechas anteriores permanecen como evidencia histórica.
+
+## Metadatos CRUD declarativos mínimos
+
+ARP-META-003B utiliza el contrato `e8e4aa55d818640c86e45e4ec37ae0761c5a3783`. Una definición lógica solo necesita
+`apiVersion: arp.logical/v1` e `id`: omitir `physical` utiliza `id`, y omitir `fields` indica que no hay especializaciones.
+Los `fields` de una proyección siguen siendo explícitos y ordenados. Omitir `operations` declara las cinco operaciones
+CRUD básicas en una proyección directa, o hereda las del origen en una derivada; `[]` no declara ninguna.
+Se rechazan null y las ampliaciones de campos u operaciones derivadas. La publicación, la capacidad del proveedor
+y la autorización siguen siendo explícitas e independientes. El resolver de solo lectura sigue rechazando escrituras.
+
+`demo/application-minimal` lo demuestra sin diccionario ni archivo de presentación. Ejecutar
+`demo/crud-run check-minimal` para las comprobaciones HTTP/MariaDB; `check` conserva las pruebas con metadatos explícitos
+anteriores. `composer test:minimal-crud` ejecuta los 27 fixtures compartidos. Véase la [evidencia](docs/conformance.md).

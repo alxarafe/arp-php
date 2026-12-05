@@ -75,7 +75,7 @@ final class ApplicationCatalog implements ReadCatalog
             }
             $definitions->$kind->{$doc->id} = $doc;
             if ($kind === 'logical') {
-                $physicalIds[$doc->physical] = true;
+                $physicalIds[ReadResolver::physicalId($doc)] = true;
             }
         }
         $dictionary = (new CatalogBuilder())->buildCatalog($dictionarySources);

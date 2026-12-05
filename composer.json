@@ -39,7 +39,8 @@
       "@test:core",
       "@test:adapter-port",
       "@test:core-classification",
-      "@test:discovery"
+      "@test:discovery",
+      "@test:minimal-crud"
     ],
     "test:conformance": "@php tests/conformance.php",
     "test:runtime": "@php tests/runtime.php",
@@ -54,6 +55,7 @@
     "test:core": "@php tests/core-contract.php",
     "test:adapter-port": "@php tests/adapter-port.php",
     "test:core-classification": "@php tests/core-classification.php",
-    "test:discovery": "@php tests/discovery.php"
+    "test:discovery": "@php tests/discovery.php",
+    "test:minimal-crud": "@php tests/minimal-crud.php"
   }
 }
