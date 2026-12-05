@@ -1,0 +1,5 @@
+apiVersion: arp.projection/v1
+id: demo.items.public
+source:
+  entity: demo.items
+fields: [id, code, rating]

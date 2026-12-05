@@ -7,8 +7,7 @@
     "apiVersion",
     "id",
     "source",
-    "fields",
-    "operations"
+    "fields"
   ],
   "properties": {
     "apiVersion": {
@@ -72,7 +71,8 @@
           "UPDATE",
           "DELETE"
         ]
-      }
+      },
+      "description": "If absent, all five CRUD operations for an entity source, or inherited source operations for a derived projection. Empty means none. Declaration grants no authorization or technical capability."
     }
   },
   "additionalProperties": false

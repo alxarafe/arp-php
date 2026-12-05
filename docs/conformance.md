@@ -4,6 +4,54 @@
 [ARP-INTEGER-002](integer-002.md) y su [matriz](integer-conformance.json) describen el candidato activo;
 las cifras, tipos y revisiones originales que siguen se conservan como evidencia histórica.
 
+## ARP-META-003B — Minimal declarative CRUD metadata
+
+The three `.ref` files now pin `e8e4aa55d818640c86e45e4ec37ae0761c5a3783` (META-003A).
+Implements A07, A09, A12 and A13 within the existing runtime profile. Logical/projection schemas are copied
+byte for byte from that revision; their IDs and apiVersion values are unchanged.
+
+`ReadResolver` owns logical specialization and operation defaults. `ApplicationCatalog` reuses its physical-ID
+selection when collecting registered observation providers, after authoring schema validation. Omitted logical
+`physical` uses `id`; omitted `fields` means an empty specialization map. Direct projections without `operations`
+declare LIST/GET/CREATE/UPDATE/DELETE; derived projections inherit their resolved source, including an empty set.
+Explicit `[]` declares none. Sources resolve before operation checks; null, missing references, cycles, unknown
+fields, invalid overlays and derived expansions remain rejected. Projection field order remains declared order;
+internal compiled model fields retain their existing canonical order. Caller documents are not mutated.
+
+The new `demo/application-minimal` contains only connection configuration, a two-property logical definition,
+and a projection with explicit fields and no operations. It needs no dictionary or presentation file. The original
+demo metadata remains unchanged. Both use the same server composition, explicit target registration, field/operation
+allowlists, authorizer, observed PK, MariaDB readers/writers and HTTP routes. No discovery-based publication is added.
+The minimal rating domain comes from observed signed TINYINT (-128..127); the previous demo's explicit 0..10
+specialization still applies there. Inference is physical evidence, not a portable authored business domain.
+
+Verification exclusively in Docker (PHP 8.6.0; MariaDB 12.3):
+
+- `composer test:minimal-crud`: **27 unchanged shared META-003A fixtures**, exact schema parity, detached input,
+  restricted/empty inheritance, projection ordering and rejection codes. Adding a private physical column with
+  logical `fields` omitted does not change either public projection. Read-only profile rejects default writes.
+- `composer test:discovery`, as the host's non-root UID: **11 shared vectors and 28 rejection/atomicity cases**.
+- `composer test:cds-read`: **80 resolution and 11 intake cases**, existing explicit documents, immutable results,
+  generations, budgets and 64/65 projection-chain boundary.
+- `composer test:listget`: neutral host, exact tokens, authorization, generation, cleanup and PDO bool regressions.
+- `composer test:crud`: **14 shared codecs and 76 unchanged UPDATE references** at the updated reviewed pin.
+- `composer test:conformance`: **428 scalar cases**, no failures, using the new contract pin.
+- `demo/crud-run check-minimal`: **52 actual HTTP/MariaDB requests**, five CRUD operations, persisted cross-request
+  reads, UPDATE conflicts, DELETE confirmation conflicts, invalid values and hostile/unauthenticated requests;
+  all **30 seed rows preserved**. Demo resource isolation and real configuration/discovery checks passed.
+- `demo/crud-run check`: the same **52 HTTP/MariaDB requests** with original explicit metadata, plus dictionary HTTP
+  checks (18 elements, 17 original type vectors); resource isolation and configuration/discovery passed.
+- `composer lint`: **95 PHP files**, no errors. `git diff --check` passed.
+
+For HTTP verification the runner itself and Python HTTP clients also ran inside a temporary Docker image,
+with the Docker socket and canonical read-only contract checkout mounted. Owned database/application containers
+and networks were removed by the existing runner after each run. No browser tests or unrelated provider suites ran.
+
+Limits: no META-004/005, layouts, new DDL/provider, Angular/AUR change, automatic publication, dependency/version
+change or cross-provider certification. Existing identity, write representability and authorization guarantees
+remain in force; candidate operations alone never enable a capability. Historical sections below describe their
+original pins and evidence, not the current pin. The adjacent contract repository was read only and remains clean.
+
 ## ARP-META-002B2 — Configuration and discovery
 
 Implements only META-002A from the unchanged three `.ref` pins at `4e15c64`.

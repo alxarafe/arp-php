@@ -9,6 +9,7 @@ import urllib.request
 URL = os.environ.get('ARP_DEMO_URL', 'http://127.0.0.1:' + os.environ.get('ARP_DEMO_PORT', '5300'))
 TOKEN = os.environ['ARP_DEMO_CRUD_TOKEN']
 ORIGIN = os.environ.get('ARP_DEMO_ORIGIN', 'http://127.0.0.1:4173')
+MINIMAL = os.environ.get('ARP_DEMO_MINIMAL') == '1'
 COUNT = 0
 
 
@@ -65,7 +66,8 @@ meta = request('/demo/crud/metadata')
 assert meta['operations'] == ['LIST', 'GET', 'CREATE', 'UPDATE', 'DELETE']
 assert {f['name'] for f in meta['fields']} == {'id', 'code', 'rating'}
 assert 'physical' not in json.dumps(meta)
-assert next(f for f in meta['fields'] if f['name'] == 'rating')['constraints']['maximum'] == '10'
+assert next(f for f in meta['fields'] if f['name'] == 'rating')['constraints']['maximum'] == (
+    '127' if MINIMAL else '10')
 all_rows = invoke('LIST', {'limit': 100})['output']['records']
 assert len(all_rows) == 30
 paged = []
@@ -101,7 +103,7 @@ assert invoke('DELETE', {'key': key(ident), 'confirmedValues': shown})['output']
 assert get(ident) == {'found': False}
 assert len(invoke('LIST', {'limit': 100})['output']['records']) == 30
 
-invoke('CREATE', {'values': {'id': '90002', 'code': 'BAD', 'rating': '11'}}, 422)
+invoke('CREATE', {'values': {'id': '90002', 'code': 'BAD', 'rating': '128' if MINIMAL else '11'}}, 422)
 assert not get(90002)['found']
 invoke('CREATE', {'values': {'id': 90002, 'code': 'BAD', 'rating': '5'}}, 422)
 invoke('DELETE', {'key': key(1), 'precondition': {'reference': 'forged'}}, 400)

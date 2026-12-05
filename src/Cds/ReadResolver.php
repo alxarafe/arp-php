@@ -26,6 +26,12 @@ final class ReadResolver
         }
     }
 
+    /** Shared physical reference default; callers validate the authoring schema first. */
+    public static function physicalId(object $logical): string
+    {
+        return $logical->physical ?? $logical->id;
+    }
+
     private static function detach(mixed $v): mixed
     {
         if ($v instanceof \stdClass) {
@@ -133,14 +139,16 @@ final class ReadResolver
             $models = [];
             ksort($indexes['logical'], SORT_STRING);
             foreach ($indexes['logical'] as $id => [$doc,$at]) {
-                self::need(isset($indexes['physical'][$doc->physical]), 'REFERENCE_NOT_FOUND', $at . '/physical');
-                $physical = $indexes['physical'][$doc->physical][0];
+                $physicalId = self::physicalId($doc);
+                $overlays = $doc->fields ?? new \stdClass();
+                self::need(isset($indexes['physical'][$physicalId]), 'REFERENCE_NOT_FOUND', $at . '/physical');
+                $physical = $indexes['physical'][$physicalId][0];
                 $columns = [];
                 foreach ($physical->columns as $col) {
                     $columns[$col->name] = $col;
                 }
                 self::need(
-                    !array_diff(array_keys((array)$doc->fields), array_keys($columns)),
+                    !array_diff(array_keys((array)$overlays), array_keys($columns)),
                     'UNKNOWN_FIELD',
                     $at . '/fields'
                 );
@@ -149,7 +157,7 @@ final class ReadResolver
                 foreach ($columns as $name => $col) {
                     $fields[] = $this->field(
                         $col,
-                        $doc->fields->$name ?? new \stdClass(),
+                        $overlays->$name ?? new \stdClass(),
                         $dictionary,
                         $at . self::pointer('fields', (string)$name)
                     );
@@ -365,25 +373,27 @@ final class ReadResolver
         [$doc,$at] = $index[$id];
         self::need(!in_array($id, $stack, true), 'REFERENCE_CYCLE', $at . '/source');
         self::need(count($stack) < 64, 'LIMIT', $at . '/source');
-        self::need(
-            !array_diff($doc->operations, $this->writeOperations
-                ? ['LIST','GET','CREATE','UPDATE','DELETE'] : ['LIST','GET']),
-            'OPERATION_UNSUPPORTED',
-            $at . '/operations',
-            'operation-not-allowed'
-        );
         if (isset($doc->source->entity)) {
             $entity = $doc->source->entity;
             self::need(isset($models[$entity]), 'REFERENCE_NOT_FOUND', $at . '/source');
             $fields = $models[$entity]['fields'];
+            $operations = $doc->operations ?? ['LIST','GET','CREATE','UPDATE','DELETE'];
         } else {
             $parentId = $doc->source->projection;
             self::need(isset($index[$parentId]), 'REFERENCE_NOT_FOUND', $at . '/source');
             $parent = $this->projection($parentId, [...$stack,$id], $index, $models, $out);
             $entity = $parent['entity'];
             $fields = $parent['fields'];
-            self::need(!array_diff($doc->operations, $parent['operations']), 'OPERATION_EXPANSION', $at . '/operations');
+            $operations = $doc->operations ?? $parent['operations'];
+            self::need(!array_diff($operations, $parent['operations']), 'OPERATION_EXPANSION', $at . '/operations');
         }
+        self::need(
+            !array_diff($operations, $this->writeOperations
+                ? ['LIST','GET','CREATE','UPDATE','DELETE'] : ['LIST','GET']),
+            'OPERATION_UNSUPPORTED',
+            $at . '/operations',
+            'operation-not-allowed'
+        );
         $available = array_column($fields, null, 'name');
         self::need(!array_diff($doc->fields, array_keys($available)), 'FIELD_NOT_EXPOSED', $at . '/fields');
         $selected = [];
@@ -396,6 +406,6 @@ final class ReadResolver
             $selected[] = $public;
         }
         return $out[$id] = ['id' => $id,'source' => $doc->source,'entity' => $entity,
-            'fields' => $selected,'operations' => $doc->operations];
+            'fields' => $selected,'operations' => $operations];
     }
 }

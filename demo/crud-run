@@ -49,7 +49,7 @@ def stop(state):
     STATE.unlink(missing_ok=True)
 
 
-def start():
+def start(minimal=False):
     fd = os.open(STATE, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     os.close(fd)
     state = {}
@@ -90,6 +90,8 @@ def start():
                '-e', 'ARP_WRITE_CONTRACT_PATH=/contract', '-e', 'ARP_CONTRACT_PATH=/contract',
                '-e', 'ARP_DEMO_CRUD_TOKEN=' + state['token'],
                '-e', 'ARP_DEMO_ORIGIN=' + os.environ.get('ARP_DEMO_ORIGIN', 'http://127.0.0.1:4173')]
+        if minimal:
+            env += ['-e', 'ARP_DEMO_APPLICATION_ROOT=/app/demo/application-minimal']
         mount = ['--mount', f'type=bind,src={contract},dst=/contract,readonly']
         docker('run', '--rm', '--network', state['network'], *env, *mount, image,
                'php', 'demo/seed/prepare.php', '--database=arp_seed_http')
@@ -118,19 +120,22 @@ if __name__ == '__main__':
     elif action == 'stop':
         if STATE.exists():
             stop(json.loads(STATE.read_text()))
-    elif action == 'check':
-        start()
+    elif action in ('check', 'check-minimal'):
+        minimal = action == 'check-minimal'
+        start(minimal)
         try:
             docker('exec', json.loads(STATE.read_text())['app'], 'php', 'tests/demo-isolation.php')
             print('Demo resource isolation passed')
             docker('exec', json.loads(STATE.read_text())['app'], 'php', 'tests/discovery-mariadb.php')
             print('MariaDB configuration/discovery integration passed')
-            env = dict(os.environ, ARP_DEMO_CRUD_TOKEN=json.loads(STATE.read_text())['token'])
+            env = dict(os.environ, ARP_DEMO_CRUD_TOKEN=json.loads(STATE.read_text())['token'],
+                       ARP_DEMO_MINIMAL='1' if minimal else '0')
             subprocess.run([sys.executable, str(ROOT / 'demo/check-crud-http.py')], env=env, check=True)
             env.update(ARP_DEMO_CRUD_ENABLED='1', ARP_CONTRACT_PATH=os.environ.get(
                 'ARP_WRITE_CONTRACT_PATH', str(ROOT.parent / 'arp-contract')))
-            subprocess.run([sys.executable, str(ROOT / 'demo/check-http.py')], env=env, check=True)
+            if not minimal:
+                subprocess.run([sys.executable, str(ROOT / 'demo/check-http.py')], env=env, check=True)
         finally:
             stop(json.loads(STATE.read_text()))
     else:
-        sys.exit('Usage: demo/crud-run {start|stop|check}')
+        sys.exit('Usage: demo/crud-run {start|stop|check|check-minimal}')
