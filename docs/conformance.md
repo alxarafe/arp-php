@@ -44,7 +44,8 @@ Docker verification (PHP 8.6.0; MariaDB 12.3):
   The recorded acceptance run executed all four as non-root.
 - Directly affected suites passed: `test:cds-read` (80 resolution and 11 intake vectors plus existing boundary groups),
   `test:runtime` (25 groups), `test:listget`, `test:crud` (14 codecs and 76 UPDATE references), `test:seed` (11 groups).
-- `tests/discovery-mariadb.php`: real primary composition, alternative registry connection with explicit database,
+- `tests/discovery-mariadb.php`: real primary composition, alternative registry connection explicitly selecting
+  the **same MariaDB database**,
   introspection, missing SQL resource and factory failure preserving the accepted catalog passed.
   `demo/crud-run check` now includes this integration after seeding its isolated database.
 - Dockerized `demo/check-crud-http.py`: **52 actual HTTP/MariaDB requests**, five CRUD operations and 30 seed rows
@@ -62,6 +63,25 @@ Limits: the trusted host must serialize loads and guarantee a stable canonical a
 namespace mapping remains in the adapter composition. No dynamic reload, META-003 optional logical grammar, new
 engines or browser tests. Credentials remain in the external registry and the runner's private ephemeral environment.
 Only MariaDB receives live database evidence in this increment; shared resolution fixtures cover engine-neutral rules.
+The alternative connection evidence is introspection through another registry entry against the same MariaDB database.
+It does not establish simultaneous CRUD across independent databases or different engines.
+**Pending:** CRUD operation routing by connection; readers/writers still use the demo's fixed connection.
+
+### Targeted demo isolation correction
+
+The original B2 factory accepted a configured database/schema/table beyond the resource checked by the ownership marker.
+`demo/crud.php` now accepts only physical ID `demo.items`, connection `primary`, table `items`, and database/schema
+components absent or exactly equal to the seed database already verified by `__arp_seed_owner`.
+Every incompatible resource is rejected in the demo factory before observation or CRUD SQL against that resource.
+The provider always receives the verified database. This restriction belongs exclusively to demo composition;
+none of the generic configuration classes or connection-resolution rules changes.
+
+Corrective verification in Docker: `tests/demo-isolation.php` accepts the explicitly configured owned resource and
+rejects seven configurations before observation (connection/binding database override, schema override, consistent
+foreign database/schema, another table, connection alias and abstract resource). The test selects a foreign database
+without creating it; the factory-specific failure distinguishes rejection from an attempted introspection failure.
+The existing MariaDB discovery integration and 52-request demo HTTP CRUD check passed; PHPCS checked only
+`demo/crud.php` and `tests/demo-isolation.php`; `git diff --check` passed. No other suites were repeated for this correction.
 
 ## ARP-META-002B1 — Normalized contract paths
 

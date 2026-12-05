@@ -39,15 +39,20 @@ function crudComposition(): array
             $connect,
             $database
         ): MariaDbObservationProvider {
-            // MariaDB uses one namespace. Conflicting explicit components must fail, never be ignored.
-            if (isset($target['database'], $target['schema']) && $target['database'] !== $target['schema']) {
-                throw new RuntimeException('Conflicting MariaDB namespace');
+            // The marker verified only this database and the demo owns only its original items resource.
+            // CRUD readers/writers use the fixed connection; connection-based routing remains pending.
+            if (
+                $id !== 'demo.items' || $target['connection'] !== 'primary' || $target['table'] !== 'items'
+                || (isset($target['database']) && $target['database'] !== $database)
+                || (isset($target['schema']) && $target['schema'] !== $database)
+            ) {
+                throw new RuntimeException('Binding outside the owned demo resource');
             }
             return new MariaDbObservationProvider(
                 $connect,
                 $target['connection'],
                 $id,
-                $target['database'] ?? $target['schema'] ?? $database,
+                $database,
                 $target['table'],
                 2
             );
