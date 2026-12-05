@@ -4,8 +4,8 @@
   "type": "library",
   "license": "Apache-2.0",
   "require": {
-    "php": ">=8.5",
-    "symfony/yaml": "^7.4"
+    "php": ">=8.6",
+    "symfony/yaml": "^8.2"
   },
   "require-dev": {
     "squizlabs/php_codesniffer": "^4.0"

@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
 
     container:
-      image: rsanjose/php851:latest
+      image: php:8.6-cli-bookworm@sha256:2f60422782f43c2c09507de56c8e9085aebcde8c8316b32332520383802115c4
       options: --user root
 
     env:
@@ -27,6 +27,15 @@ jobs:
       ARP_CORE_REPORT: ${{ github.workspace }}/core-contract-report.json
 
     steps:
+      - name: Prepare PHP 8.6 toolchain
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git unzip libonig-dev
+          docker-php-ext-install pdo_mysql mbstring
+          curl -fsSL https://getcomposer.org/download/2.11.2/composer.phar -o /usr/local/bin/composer
+          chmod +x /usr/local/bin/composer
+          rm -rf /var/lib/apt/lists/*
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
@@ -69,7 +78,7 @@ jobs:
     name: MariaDB adapter and integrated tests
     runs-on: ubuntu-latest
     container:
-      image: rsanjose/php851:latest
+      image: php:8.6-cli-bookworm@sha256:2f60422782f43c2c09507de56c8e9085aebcde8c8316b32332520383802115c4
       options: --user root
     services:
       db:
@@ -87,6 +96,15 @@ jobs:
       ARP_INTEGER_REPORT: ${{ github.workspace }}/integer-mariadb-report.json
       ARP_CRUD_RUN_TOKEN: ${{ github.run_id }}-${{ github.run_attempt }}
     steps:
+      - name: Prepare PHP 8.6 toolchain
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git unzip libonig-dev
+          docker-php-ext-install pdo_mysql mbstring
+          curl -fsSL https://getcomposer.org/download/2.11.2/composer.phar -o /usr/local/bin/composer
+          chmod +x /usr/local/bin/composer
+          rm -rf /var/lib/apt/lists/*
+
       - uses: actions/checkout@v4
         with:
           persist-credentials: false

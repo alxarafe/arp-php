@@ -6,7 +6,7 @@ authentication simulation or service dispatch is introduced.
 
 ## Implementation
 
-The host uses PHP 8.5's native development HTTP server, JSON support and the existing Composer dependencies.
+The host uses PHP 8.6's native development HTTP server, JSON support and the existing Composer dependencies.
 No HTTP framework or library API changes are needed. It calls `CatalogBuilder::buildCatalog`,
 `Catalog::ids/resolve/validate/descriptorJson`. Descriptors are emitted using `descriptorJson` bytes, never through
 floating-point conversion or generic encoding of ExactInteger objects. Native numeric input kinds are passed to
