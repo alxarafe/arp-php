@@ -503,3 +503,24 @@ coincidentes aisladas, repetición de la preparación y conservación completa d
 El registro del servidor autoriza tablas y permisos independientemente de las publicaciones; se rechazan conexiones,
 localizadores y configuraciones ajenas. La única corrección del núcleo admite maximumLength lógico de STRING
 sin diccionario y comprueba su capacidad física. No hay controlador de customers ni cambios Angular.
+
+### ARP-MVP-001A regression fixture isolation correction
+
+After `ec6c7c7`, the full CI regression suite exposed `CATALOG_INVALID` at `tests/discovery.php:107`.
+The failure was reproduced in Docker: items-only observation providers were loading the evolving demo tree,
+which now also declared customers. Earlier targeted MVP verification did not include this full suite.
+
+Discovery, publications, generic API, demo isolation and MariaDB discovery now share the independent
+`tests/fixtures/application-items` application. The MariaDB primary composition temporarily selects that
+fixture and restores the original environment in `finally`. Its alternative-connection test again asserts
+exactly one model, without filtering out unexpected models. No assertions were removed, exceptions hidden,
+resolver behavior changed or demo files modified by this correction. No test consumers of either runnable
+demo application tree remain.
+
+Reproduced the failing quality job's commands using Docker PHP 8.6.0 and Composer 2.11.2 with the pinned
+contract: `composer validate --no-check-publish`, `composer lint`, `composer test:core`, full `composer test`
+and core report output all passed. PHPCS checked all 101 PHP files. The non-root run exercised all 28
+rejection/atomicity cases, including mode-bit access denials. MariaDB 12.3 `tests/discovery-mariadb.php`
+and `tests/demo-isolation.php` passed against a freshly prepared owned seed database; the containers and
+network were removed afterward. `git diff --check` passed. No HTTP requests were repeated because this
+correction changes only independent test fixtures and their consumers.

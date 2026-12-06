@@ -18,7 +18,7 @@ $database = getenv('ARP_SEED_DATABASE');
 $defaultConfig = "apiVersion: arp.databases/v1\ndatabases:\n  primary:\n    driver: mariadb\n";
 $bindings = "apiVersion: arp.physical-bindings/v1\nbindings:\n  demo.items:\n";
 $logicalPath = $base . '/metadata/items.yaml';
-$logical = file_get_contents(__DIR__ . '/../demo/application/metadata/modules/demo/logical/items.yaml');
+$logical = file_get_contents(__DIR__ . '/fixtures/application-items/metadata/modules/demo/logical/items.yaml');
 $cases = [
     'connection database' => [$defaultConfig . '    database: arp_seed_outside', null],
     'binding database' => [$defaultConfig, $bindings . '    database: arp_seed_outside'],
@@ -34,14 +34,14 @@ $cases = [
 try {
     putenv('ARP_DEMO_APPLICATION_ROOT=' . $base);
     file_put_contents($logicalPath, $logical);
-    copy(__DIR__ . '/../demo/application/metadata/dictionary/demo.yaml', $base . '/metadata/dictionary.yaml');
+    copy(__DIR__ . '/fixtures/application-items/metadata/dictionary/demo.yaml', $base . '/metadata/dictionary.yaml');
     file_put_contents(
         $base . '/config/databases.yaml',
         $defaultConfig . '    database: ' . $database . "\n    schema: " . $database
     );
     file_put_contents($base . '/config/physical-bindings.yaml', $bindings . '    table: items');
     copy(
-        __DIR__ . '/../demo/application/metadata/modules/demo/projections/items-public.yaml',
+        __DIR__ . '/fixtures/application-items/metadata/modules/demo/projections/items-public.yaml',
         $base . '/metadata/projection.yaml'
     );
     file_put_contents(

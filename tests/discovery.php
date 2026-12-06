@@ -101,7 +101,7 @@ $registry = ['primary' => ['driver' => 'mariadb', 'factory' => static function (
     };
 }]];
 $base = sys_get_temp_dir() . '/arp-discovery-' . bin2hex(random_bytes(8));
-tree(__DIR__ . '/../demo/application', $base);
+tree(__DIR__ . '/fixtures/application-items', $base);
 try {
     $catalog = new ApplicationCatalog($base, $registry, true);
     $good = $catalog->load();
@@ -243,7 +243,7 @@ if (!$checksAccess) {
     echo "Access cases not executed: rerun as non-root to exercise mode-bit denials.\n";
 }
 foreach ($cases as $label => $mutate) {
-    tree(__DIR__ . '/../demo/application', $base);
+    tree(__DIR__ . '/fixtures/application-items', $base);
     try {
         $catalog = new ApplicationCatalog($base, $registry, true);
         $previous = $catalog->load();
