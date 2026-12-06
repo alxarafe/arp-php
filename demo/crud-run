@@ -135,10 +135,13 @@ if __name__ == '__main__':
     elif action == 'stop':
         if STATE.exists():
             stop(json.loads(STATE.read_text()))
-    elif action in ('check', 'check-minimal'):
+    elif action in ('check', 'check-minimal', 'check-resources'):
         minimal = action == 'check-minimal'
         start(minimal)
         try:
+            seeded = json.loads(docker('exec', json.loads(STATE.read_text())['app'],
+                                       'php', 'demo/seed/prepare.php', '--database=arp_seed_http'))
+            assert seeded['status'] == 'already-initialized' and seeded['existing'] == 30
             docker('exec', json.loads(STATE.read_text())['app'], 'php', 'tests/demo-isolation.php')
             print('Demo resource isolation passed')
             docker('exec', json.loads(STATE.read_text())['app'], 'php', 'tests/discovery-mariadb.php')
@@ -148,9 +151,9 @@ if __name__ == '__main__':
             http_checks('check-crud-http.py', env)
             env.update(ARP_DEMO_CRUD_ENABLED='1', ARP_CONTRACT_PATH=os.environ.get(
                 'ARP_WRITE_CONTRACT_PATH', str(ROOT.parent / 'arp-contract')))
-            if not minimal:
+            if action == 'check':
                 http_checks('check-http.py', env)
         finally:
             stop(json.loads(STATE.read_text()))
     else:
-        sys.exit('Usage: demo/crud-run {start|stop|check|check-minimal}')
+        sys.exit('Usage: demo/crud-run {start|stop|check|check-minimal|check-resources}')

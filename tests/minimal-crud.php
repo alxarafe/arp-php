@@ -83,3 +83,27 @@ Contract::same(
     'Default operations do not enable writes in read-only profile'
 );
 echo "Minimal CRUD: 27 shared cases, schema parity, detached inputs, ordered fields, no automatic exposure passed.\n";
+
+// Regression: a minimal string restriction needs no dictionary element.
+$bundle->logical->items->fields = (object)['code' => (object)[
+    'constraints' => (object)['maximumLength' => 12]
+]];
+$before = serialize($bundle);
+$length = $resolver->resolve($bundle, $dictionary)->projection();
+Contract::need($length->valid, 'Minimal STRING maximumLength accepted');
+$code = array_column($length->models[0]->fields, null, 'name')['code'];
+Contract::same($code->constraints->maximumLength, 12, 'Authored length exported');
+Contract::same(serialize($bundle), $before, 'Length overlay leaves input detached');
+$bundle->logical->items->fields->code->constraints->maximumLength = 13;
+Contract::same(
+    $resolver->resolve($bundle, $dictionary)->projection()->issues[0]->code,
+    'CDS_READ_DOMAIN_NOT_REPRESENTABLE',
+    'String length cannot exceed physical capacity'
+);
+$bundle->logical->items->fields->code->constraints = (object)['minimumLength' => 1];
+Contract::same(
+    $resolver->resolve($bundle, $dictionary)->projection()->issues[0]->code,
+    'CDS_READ_PROFILE_UNSUPPORTED',
+    'Other contextual string constraints remain outside the minimal fix'
+);
+echo "Minimal STRING length regression passed.\n";

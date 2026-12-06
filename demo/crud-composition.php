@@ -29,6 +29,7 @@ function crudComposition(): array
     if ($pdo->query('SELECT token FROM __arp_seed_owner LIMIT 1')->fetchColumn() !== 'arp.seed.demo/1') {
         throw new RuntimeException('Not a demo seed database');
     }
+    $resources = require __DIR__ . '/crud-resources.php';
     $applicationRoot = getenv('ARP_DEMO_APPLICATION_ROOT') ?: __DIR__ . '/application';
     $catalog = new ApplicationCatalog($applicationRoot, [
         'primary' => ['driver' => 'mariadb', 'factory' => static function (
@@ -36,12 +37,14 @@ function crudComposition(): array
             array $target
         ) use (
             $connect,
-            $database
+            $database,
+            $resources
         ): MariaDbObservationProvider {
-            // The marker verified only this database and the demo owns only its original items resource.
-            // CRUD readers/writers use the fixed connection; connection-based routing remains pending.
+            // Physical bindings must match the independent server-owned registry exactly.
+            $resource = $resources[$id] ?? null;
             if (
-                $id !== 'demo.items' || $target['connection'] !== 'primary' || $target['table'] !== 'items'
+                $resource === null || $target['connection'] !== $resource['connection']
+                || $target['table'] !== $resource['table']
                 || (isset($target['database']) && $target['database'] !== $database)
                 || (isset($target['schema']) && $target['schema'] !== $database)
             ) {
@@ -58,11 +61,16 @@ function crudComposition(): array
         }]
     ], true);
     $targets = $catalog->targets();
-    $authorizer = static fn($target, $operation, $context): array => [
-        'allowed' => $target === 'demo.items' && ($context['identity'] ?? '') === 'demo-local',
-        'fields' => ['id','code','rating'], 'writableFields' => ['id','code','rating'],
-        'equalities' => new stdClass()
-    ];
+    $authorizer = static function ($target, $operation, $context) use ($resources): array {
+        $permission = $resources[$target] ?? null;
+        return [
+            'allowed' => $permission !== null && ($context['identity'] ?? '') === 'demo-local'
+                && in_array($operation, $permission['operations'], true),
+            'fields' => $permission['fields'] ?? [],
+            'writableFields' => $permission['writableFields'] ?? [],
+            'equalities' => new stdClass()
+        ];
+    };
     $reader = new MariaDbRecordReader($connect, 2);
     $writer = new MariaDbRecordWriter($connect, 2);
     $host = new CrudHost($catalog, $reader, $writer, $targets, $authorizer);

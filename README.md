@@ -257,3 +257,20 @@ Run `composer test:api` inside the PHP Docker runner with the pinned contract mo
 `demo/crud-run check` / `check-minimal` for real HTTP. Both PHP and HTTP test clients execute in Docker;
 the host launcher only orchestrates isolated containers. The 43 contract oracle vectors are structural/semantic
 fixture checks, separate from runtime capability evidence.
+
+## Second declarative CRUD resource (ARP-MVP-001A)
+
+The MariaDB demo publishes `demo.items` and `demo.customers` through the same generic CRUD API.
+Customers uses a manually assigned INTEGER primary key `id` and a required STRING `name` of at most
+100 characters. Only logical, projection and publication declarations are needed; physical metadata
+comes from MariaDB. No entity controller is added. A targeted resolver fix accepts an authored STRING
+`maximumLength` in the minimal CRUD profile and rejects lengths exceeding observed storage capacity.
+
+`demo/seed/customers.sql` explicitly provisions three customers alongside the unchanged 30 items.
+Provisioning runs only in the owned `arp_seed_` database; repeating preparation preserves existing tables
+and rows. `demo/crud-resources.php` independently grants physical resources, operations and fields.
+Publication grants no permissions, and requests cannot supply connections or physical locators.
+
+Run `ARP_WRITE_CONTRACT_PATH=/path/to/pinned-contract python3 demo/crud-run check-resources`
+for affected Docker HTTP/MariaDB checks, or `check-minimal` for the minimal application variant.
+Both commands stop their isolated containers in `finally`. See [demo instructions](demo/CRUD.md).

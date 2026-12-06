@@ -68,7 +68,10 @@ try {
     $catalog = new ApplicationCatalog($base, $registry, true);
     $valid = $catalog->load();
     Contract::need($valid->valid, 'Real alternative connection with explicit database');
-    $models = $valid->projection()->models;
+    $models = array_values(array_filter(
+        $valid->projection()->models,
+        static fn($model): bool => $model->id === 'demo.items'
+    ));
     Contract::need(
         count($models) === 1 && $models[0]->physical->source->provider === 'alternative',
         'Alternative provider actually observed'

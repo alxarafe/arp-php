@@ -11,14 +11,14 @@ Requisitos: Docker, Python 3 y un checkout limpio de `alxarafe/arp-contract` en 
 
 ```sh
 export ARP_WRITE_CONTRACT_PATH=/ruta/arp-contract-fijado
-python3 demo/crud-run check
+python3 demo/crud-run check-resources
 # O mantener la demo abierta para Angular:
 python3 demo/crud-run start
 # ... usar http://127.0.0.1:5300 ...
 python3 demo/crud-run stop
 ```
 
-`check` arranca una base nueva con los 30 registros de `demo/seed/demo.items.csv`, ejecuta las pruebas HTTP
+`check-resources` arranca una base nueva con los 30 registros de `demo/seed/demo.items.csv`, ejecuta las pruebas HTTP
 reales y para sus recursos en un bloque `finally`. `start` conserva los recursos hasta `stop`.
 Un segundo `start` falla si ya existe estado local: detener primero. Las opciones son `ARP_DEMO_PORT`
 (por defecto 5300) y `ARP_DEMO_ORIGIN` (por defecto `http://127.0.0.1:4173`).
@@ -27,7 +27,7 @@ El script muestra la ruta de un archivo privado de estado en el directorio tempo
 Su propiedad `token` contiene el token que debe configurar manualmente el cliente local; nunca se sirve por HTTP.
 No incluirlo en repositorios ni en URLs. `password` es la credencial efímera del servidor MariaDB;
 **no debe copiarse al navegador**. Docker y los procesos del mismo usuario tienen acceso a esas credenciales.
-El token Bearer identifica a un único usuario de demostración, con acceso a los tres campos del target.
+El token Bearer identifica a un único usuario de demostración, con acceso explícito a los campos autorizados de cada target.
 
 Cada arranque genera una red privada y dos contenedores con identificadores propios. MariaDB no publica
 puertos; HTTP publica exclusivamente `127.0.0.1:PUERTO`. La base `arp_seed_http` vive en el volumen anónimo
@@ -54,9 +54,9 @@ El registro del servidor aporta la factoría MariaDB y las credenciales efímera
 base de la conexión cuando no se declara otro. Los defaults explícitos se aplican o se rechazan si son incompatibles.
 La aplicación debe mantener estable el árbol durante la carga; la imagen de demo contiene su instantánea de autoría.
 `ARP_DEMO_APPLICATION_ROOT` puede seleccionar otra raíz canónica confiable dentro del contenedor.
-Descubrir proyecciones no publica destinos: `config/publications.yaml` publica `demo.items` mediante su proyección.
+Descubrir proyecciones no publica destinos: `config/publications.yaml` publica `demo.items` y `demo.customers` mediante sus proyecciones.
 El registro deriva campos y operaciones del catálogo; conserva la autorización explícita y los ejecutores confiables.
-`check` también verifica conexiones primary/alternativa, introspección y conservación del catálogo ante fallos reales.
+`check-resources` también verifica conexiones primary/alternativa, introspección y conservación del catálogo ante fallos reales.
 Véanse [API y límites](../README_es.md) y [evidencia](../docs/conformance.md#arp-meta-002b2--configuration-and-discovery).
 
 ## Seguridad del transporte
@@ -70,7 +70,7 @@ que no conocen el token. No hay sistema de cuentas, roles configurables, TLS, au
 
 POST requiere `application/json`, máximo 65536 bytes. El parser exacto del núcleo rechaza duplicados,
 UTF-8 inválido, estructura inválida y sus límites de profundidad/números. No se admiten campos de conexión,
-base, tabla o archivo. El único target es `demo.items`; su base, tabla, proyección, identidad y política
+base, tabla o archivo. Los targets son `demo.items` y `demo.customers`; su base, tabla, proyección, identidad y política
 se fijan en el servidor. Las credenciales se inyectan en el contenedor. DML usa los proveedores SQL existentes
 y sus parámetros preparados. Los errores de transporte son `DEMO_*`; los diagnósticos del núcleo se conservan.
 Las respuestas CRUD llevan `Cache-Control: no-store`.
@@ -205,3 +205,16 @@ medios inválidos y credenciales/orígenes no autorizados. Deja los 30 registros
 
 Para las regresiones existentes se conserva `composer test`, `composer lint`, `demo/check-http.py` y
 las pruebas transaccionales de `providers/tests/crud-mariadb.php`. El nuevo job HTTP ejecuta `crud-run check`.
+
+## Segundo recurso declarativo
+
+`demo.customers` añade únicamente logical, projection y publication (también en `application-minimal`).
+La introspección obtiene `id INTEGER PRIMARY KEY` manual y `name VARCHAR(100) NOT NULL`.
+La preparación explícita `seed/customers.sql` crea tres registros: Ada, José y Lin; no es DDL automático del CRUD.
+Una base ya preparada conserva sus items y customers; si falta customers se añade tras comprobar propiedad.
+El registro confiable `crud-resources.php` enumera tablas, conexiones, campos y operaciones autorizados,
+independientemente de las publicaciones. Para otro recurso se requieren su preparación SQL explícita,
+sus declaraciones y su entrada de autorización; no un controlador ni un ejecutor nuevo.
+
+`python3 demo/crud-run check-resources` comprueba HTTP/MariaDB, aislamiento y descubrimiento afectados,
+sin ejecutar suites contractuales ni navegador. `check-minimal` verifica la variante mínima.
