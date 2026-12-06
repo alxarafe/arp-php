@@ -1,0 +1,6 @@
+apiVersion: arp.logical/v1
+id: demo.customers
+fields:
+  name:
+    constraints:
+      maximumLength: 100

@@ -19,6 +19,18 @@ function fail(string $message): never
     exit(2);
 }
 
+/** Explicit seed provisioning only; never executed by the HTTP composition. */
+function prepareCustomers(PDO $pdo, string $database): void
+{
+    $statement = $pdo->prepare(
+        'SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?'
+    );
+    $statement->execute([$database, 'customers']);
+    if ((int)$statement->fetchColumn() === 0) {
+        $pdo->exec(file_get_contents(__DIR__ . '/customers.sql'));
+    }
+}
+
 $options = getopt('', ['database:', 'csv:', 'host::', 'port::', 'user::', 'help']);
 if ($options === false) {
     fail('Invalid command line');
@@ -102,6 +114,7 @@ try {
         $existing = $hasItems ? (int)$pdo->query('SELECT COUNT(*) FROM items')->fetchColumn() : 0;
         if ($existing > 0) {
             $parsed = \Alxarafe\Arp\Dictionary\Cds\Seed\CsvTable::parse($csv);
+            prepareCustomers($pdo, $database);
             echo json_encode([
                 'database' => $database,
                 'status' => 'already-initialized',
@@ -192,6 +205,7 @@ try {
     if ($result['errors'] !== []) {
         throw new SeedFailure('SEED_VALIDATION_FAILED', null, null, ['result' => $result]);
     }
+    prepareCustomers($pdo, $database);
     $result += ['database' => $database,'status' => 'initialized'];
     echo json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE) . "\n";
 } catch (SeedFailure $error) {

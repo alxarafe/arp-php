@@ -1,0 +1,6 @@
+apiVersion: arp.projection/v1
+id: demo.customers.public
+source:
+  entity: demo.customers
+fields: [id, name]
+operations: [LIST, GET, CREATE, UPDATE, DELETE]

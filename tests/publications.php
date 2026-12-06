@@ -60,7 +60,7 @@ Contract::same(
     'Shared YAML example'
 );
 $base = sys_get_temp_dir() . '/arp-publications-' . bin2hex(random_bytes(8));
-tree(__DIR__ . '/../demo/application', $base);
+tree(__DIR__ . '/fixtures/application-items', $base);
 try {
     $catalog = new ApplicationCatalog($base, $registry, true);
     $good = $catalog->load();

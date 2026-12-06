@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """Real HTTP checks. Run only against an isolated demo initialized from its 30-row CSV."""
+import csv
+import io
+from pathlib import Path
 import json
 import os
 import time
@@ -36,8 +39,8 @@ def request(path, body=None, expected=200, headers=None, raw=None):
     return payload
 
 
-def invoke(op, inputs, expected=200, **kwargs):
-    return request('/demo/crud/invoke', {'target': 'demo.items', 'operation': op, 'inputs': inputs}, expected, **kwargs)
+def invoke(op, inputs, expected=200, target='demo.items', **kwargs):
+    return request('/demo/crud/invoke', {'target': target, 'operation': op, 'inputs': inputs}, expected, **kwargs)
 
 
 def key(ident):
@@ -65,7 +68,9 @@ info = request('/demo/info')
 assert 'dictionary.validate' in info['capabilities'] and 'crud.invoke' in info['capabilities']
 request('/demo/dictionary/elements')
 assert info['crudProtocol'] == 'arp-demo-php-crud/2'
-assert request('/demo/crud/targets') == {'apiVersion': 'arp.targets/v1', 'demoProtocol': 'arp-demo-php-crud/2', 'targets': [{'target': 'demo.items', 'label': 'demo.items'}]}
+targets = request('/demo/crud/targets')
+targets['targets'].sort(key=lambda target: target['target'])
+assert targets == {'apiVersion': 'arp.targets/v1', 'demoProtocol': 'arp-demo-php-crud/2', 'targets': [{'target': 'demo.customers', 'label': 'demo.customers'}, {'target': 'demo.items', 'label': 'demo.items'}]}
 request('/demo/crud/metadata', expected=400)
 request('/demo/crud/metadata?target=demo.items&target=demo.items', expected=400)
 request('/demo/crud/targets?target=demo.items', expected=400)
@@ -88,6 +93,9 @@ assert next(f for f in meta['fields'] if f['name'] == 'rating')['constraints']['
     '127' if MINIMAL else '10')
 all_rows = invoke('LIST', {'limit': 100})['output']['records']
 assert len(all_rows) == 30
+expected_seed = list(csv.DictReader(io.StringIO(
+    (Path(__file__).parent / 'seed/demo.items.csv').read_text()), delimiter=';'))
+assert [row['values'] for row in all_rows] == expected_seed
 paged = []
 for page in range(1, 6):
     result = invoke('LIST', {'limit': 7, 'page': page})['output']
@@ -147,3 +155,47 @@ invoke('CREATE', {'values': {'id': 90002, 'code': 'BLOCKED', 'rating': '5'}}, 40
        headers={'Sec-Fetch-Site': 'cross-site'})
 assert not get(90002)['found']
 print(f'PASS {COUNT} real HTTP/MariaDB requests; 30 seed rows preserved')
+
+# A second resource uses the same transport and host with independently discovered metadata.
+customer_meta = request('/demo/crud/metadata?target=demo.customers')
+assert customer_meta['identity'] == {'kind': 'components', 'fields': ['id']}
+assert customer_meta['operations'] == meta['operations']
+assert {f['name'] for f in customer_meta['fields']} == {'id', 'name'}
+name = next(f for f in customer_meta['fields'] if f['name'] == 'name')
+assert name['type'] == 'STRING' and name['constraints']['maximumLength'] == 100
+assert name['nullable'] is False and name['requiredOnCreate'] is True
+assert 'physical' not in json.dumps(customer_meta)
+
+
+def customers(op, inputs, expected=200):
+    return invoke(op, inputs, expected, target='demo.customers')
+
+
+seed_customers = customers('LIST', {'limit': 100})['output']['records']
+assert len(seed_customers) == 3
+assert customers('GET', {'key': key(1)})['output']['record']['values'] == {'id': '1', 'name': 'Ada'}
+assert get(1)['record']['values'] != {'id': '1', 'name': 'Ada'}
+customer = {'id': '90003', 'name': 'N' * 100}
+item = {'id': '90003', 'code': 'ISOLATED', 'rating': '5'}
+customers('CREATE', {'values': customer})
+invoke('CREATE', {'values': item})
+assert customers('GET', {'key': key(90003)})['output']['record']['values'] == customer
+assert get(90003)['record']['values'] == item
+customers('UPDATE', {'key': key(90003), 'changes': {'name': 'Updated'}, 'baseline': {'name': customer['name']}})
+assert customers('GET', {'key': key(90003)})['output']['record']['values']['name'] == 'Updated'
+assert get(90003)['record']['values'] == item
+customers('CREATE', {'values': {'id': '90004', 'name': 'X' * 101}}, 422)
+customers('CREATE', {'values': {'id': '90004', 'name': None}}, 422)
+customers('CREATE', {'values': {'id': '90004'}}, 422)
+customers('UPDATE', {'key': key(90003), 'changes': {'name': 'X' * 101}, 'baseline': {'name': 'Updated'}}, 422)
+assert customers('GET', {'key': key(90004)})['output'] == {'found': False}
+customers('DELETE', {'key': key(90003), 'confirmedValues': {'id': '90003', 'name': 'Updated'}})
+assert customers('GET', {'key': key(90003)})['output'] == {'found': False}
+assert get(90003)['record']['values'] == item
+invoke('DELETE', {'key': key(90003), 'confirmedValues': item})
+assert customers('LIST', {'limit': 100})['output']['records'] == seed_customers
+assert invoke('LIST', {'limit': 100})['output']['records'] == all_rows
+request('/demo/crud/invoke', {'target': 'demo.customers', 'operation': 'LIST', 'inputs': {},
+                             'connection': 'primary'}, 400)
+customers('LIST', {'table': 'items'}, 400)
+print(f'PASS {COUNT} HTTP/MariaDB requests; both resources isolated and all seed records preserved')

@@ -460,3 +460,67 @@ Exact source numbers are bounded before expansion, retaining the prior scalar
 4096-digit arithmetic capability. Integer-number spellings1/1.00/0.1e1 compare
 mathematically. No contract, Java, .NET, arp-php-test or application repository was
 modified. No push, PR, tags, packages, database or application startup occurred.
+
+## ARP-MVP-001A — Second declarative CRUD resource
+
+Acceptance uses PHP 8.6 and MariaDB 12.3 exclusively in Docker, on branch `feature/arp-mvp-001a`
+from updated main `7037199928cac5202041212935fcb31368a769be`. All three contract pins remain
+`e096085177d59b02a997e8a9528dc784cd2af823`; an isolated checkout supplies that revision without
+changing the adjacent contract repository.
+
+`demo.customers` needs only logical, projection and publication declarations. Its explicit seed SQL
+creates an InnoDB table with manual INTEGER primary key `id`, `name VARCHAR(100) NOT NULL` and three rows.
+The server-owned resource registry independently enumerates physical bindings and per-resource operations,
+readable and writable fields. Publication cannot authorize an unknown target. Client requests cannot choose
+connections or physical locators. Seed ownership and database namespace checks remain enforced.
+
+A real blocker required one limited core correction: `ReadResolver` previously rejected every contextual
+STRING constraint. The CRUD profile now accepts `maximumLength` without a dictionary element, exports it,
+and rejects values above observed physical capacity. Other contextual STRING constraints remain unsupported;
+no controller, transport, reader, writer or business logic specific to customers was added.
+
+Docker verification:
+
+- `demo/crud-run check-resources`: 86 real HTTP/MariaDB requests, both authorized targets, independent metadata,
+  LIST/GET/CREATE/UPDATE/DELETE on customers, 100/101 length boundaries, null/missing name rejection,
+  same primary key in both resources, isolated writes/deletes and complete original seed preservation.
+- `demo/crud-run check-minimal`: the same affected HTTP/MariaDB checks for the minimal application variant.
+- Both runner modes repeat preparation without replacing existing seed rows; exercise eight rejected physical
+  configurations, publication without permission, unauthorized identity and real discovery/rollback behavior.
+- `tests/minimal-crud.php`: 27 directly affected cases plus length export, detached input, physical capacity
+  rejection and continued rejection of unsupported contextual constraints.
+- PHPCS: all seven affected PHP files passed. `git diff --check`: passed.
+
+No unrelated contractual suites or browser tests were run. No automatic runtime DDL, generated identity,
+new engine, menu or Angular change. Test containers and networks are stopped in `finally`.
+
+### Evidencia en español
+
+Ambos recursos aparecen en el catálogo autorizado con metadatos independientes. Customers utiliza solo logical,
+projection y publication, con clave INTEGER manual y name STRING obligatorio de longitud máxima 100.
+Las cinco operaciones se verifican por HTTP contra MariaDB real, incluidos el límite 100/101, identidades
+coincidentes aisladas, repetición de la preparación y conservación completa de los 30 items y tres clientes semilla.
+El registro del servidor autoriza tablas y permisos independientemente de las publicaciones; se rechazan conexiones,
+localizadores y configuraciones ajenas. La única corrección del núcleo admite maximumLength lógico de STRING
+sin diccionario y comprueba su capacidad física. No hay controlador de customers ni cambios Angular.
+
+### ARP-MVP-001A regression fixture isolation correction
+
+After `ec6c7c7`, the full CI regression suite exposed `CATALOG_INVALID` at `tests/discovery.php:107`.
+The failure was reproduced in Docker: items-only observation providers were loading the evolving demo tree,
+which now also declared customers. Earlier targeted MVP verification did not include this full suite.
+
+Discovery, publications, generic API, demo isolation and MariaDB discovery now share the independent
+`tests/fixtures/application-items` application. The MariaDB primary composition temporarily selects that
+fixture and restores the original environment in `finally`. Its alternative-connection test again asserts
+exactly one model, without filtering out unexpected models. No assertions were removed, exceptions hidden,
+resolver behavior changed or demo files modified by this correction. No test consumers of either runnable
+demo application tree remain.
+
+Reproduced the failing quality job's commands using Docker PHP 8.6.0 and Composer 2.11.2 with the pinned
+contract: `composer validate --no-check-publish`, `composer lint`, `composer test:core`, full `composer test`
+and core report output all passed. PHPCS checked all 101 PHP files. The non-root run exercised all 28
+rejection/atomicity cases, including mode-bit access denials. MariaDB 12.3 `tests/discovery-mariadb.php`
+and `tests/demo-isolation.php` passed against a freshly prepared owned seed database; the containers and
+network were removed afterward. `git diff --check` passed. No HTTP requests were repeated because this
+correction changes only independent test fixtures and their consumers.

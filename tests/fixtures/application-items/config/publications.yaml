@@ -1,0 +1,4 @@
+apiVersion: arp.publications/v1
+publications:
+  demo.items:
+    projection: demo.items.public

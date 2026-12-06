@@ -272,7 +272,26 @@ final class ReadResolver
         if (isset($overlay->constraints)) {
             $result['contextualConstraints'] = $context;
         }
-        if ((array)$context) {
+        if (
+            $this->writeOperations && $type === 'STRING' && !isset($overlay->dictionary)
+            && (array)$context
+        ) {
+            // Minimal CRUD may author a string length without introducing a dictionary element.
+            self::need(
+                array_keys((array)$context) === ['maximumLength'],
+                'PROFILE_UNSUPPORTED',
+                $at . '/constraints'
+            );
+            if (isset($col->characterLength->value)) {
+                self::need(
+                    Number::compare((string)$context->maximumLength, (string)$col->characterLength->value) <= 0,
+                    'DOMAIN_NOT_REPRESENTABLE',
+                    $at,
+                    'physical-incompatible'
+                );
+            }
+            $result['constraints']->maximumLength = $context->maximumLength;
+        } elseif ((array)$context) {
             self::need($type === 'INTEGER' && self::interval($intrinsic), 'PROFILE_UNSUPPORTED', $at . '/constraints');
             self::need(
                 !array_diff(array_keys((array)$context), ['minimum','maximum']),

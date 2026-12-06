@@ -11,14 +11,24 @@ use Alxarafe\Arp\Cds\Physical\MariaDbObservationProvider;
 use Arp\Tests\Contract;
 
 // Only the runner's owned, seeded database is used; this test performs no DDL or data writes.
-[$demo] = crudComposition();
-$primary = $demo->resolve();
-Contract::need($primary->valid, 'Real primary composition');
+$originalRoot = getenv('ARP_DEMO_APPLICATION_ROOT');
+putenv('ARP_DEMO_APPLICATION_ROOT=' . __DIR__ . '/fixtures/application-items');
+try {
+    [$demo] = crudComposition();
+    $primary = $demo->resolve();
+    Contract::need($primary->valid, 'Real primary composition');
+} finally {
+    if ($originalRoot === false) {
+        putenv('ARP_DEMO_APPLICATION_ROOT');
+    } else {
+        putenv('ARP_DEMO_APPLICATION_ROOT=' . $originalRoot);
+    }
+}
 $base = sys_get_temp_dir() . '/arp-discovery-db-' . bin2hex(random_bytes(8));
 mkdir($base . '/config', 0777, true);
 mkdir($base . '/metadata', 0777, true);
 $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(
-    __DIR__ . '/../demo/application/metadata',
+    __DIR__ . '/fixtures/application-items/metadata',
     FilesystemIterator::SKIP_DOTS
 ));
 foreach ($iterator as $file) {

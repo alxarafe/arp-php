@@ -16,7 +16,7 @@ Contract::same(
 );
 
 $base = sys_get_temp_dir() . '/arp-api-' . bin2hex(random_bytes(8));
-tree(__DIR__ . '/../demo/application', $base);
+tree(__DIR__ . '/fixtures/application-items', $base);
 try {
     // The public alias differs from the entity and projection. The transport must never infer either.
     $publication = $base . '/config/publications.yaml';

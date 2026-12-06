@@ -257,3 +257,20 @@ Ejecutar `composer test:api` dentro del runner PHP Docker con el contrato fijado
 `demo/crud-run check` / `check-minimal` para HTTP real. PHP y los clientes HTTP de prueba se ejecutan en Docker;
 el lanzador anfitrión solo orquesta contenedores aislados. Los 43 vectores del oráculo contractual comprueban
 estructura y semántica de fixtures, separados de la evidencia de capacidades del runtime.
+
+## Segundo recurso CRUD declarativo (ARP-MVP-001A)
+
+La demo MariaDB publica `demo.items` y `demo.customers` mediante la misma API CRUD genérica.
+Customers utiliza la clave primaria INTEGER `id` asignada manualmente y un STRING `name` obligatorio de
+hasta 100 caracteres. Solo necesita declaraciones logical, projection y publication; los metadatos físicos
+proceden de MariaDB. No se añade ningún controlador de entidad. Una corrección acotada del resolvedor admite
+`maximumLength` de STRING en el perfil CRUD mínimo y rechaza longitudes superiores a la capacidad física observada.
+
+`demo/seed/customers.sql` prepara explícitamente tres clientes junto a los 30 items originales intactos.
+La preparación solo actúa en la base `arp_seed_` con marca de propiedad; repetirla conserva tablas y registros
+existentes. `demo/crud-resources.php` autoriza recursos físicos, operaciones y campos de forma independiente.
+La publicación no concede permisos y las peticiones no pueden aportar conexiones ni localizadores físicos.
+
+Ejecutar `ARP_WRITE_CONTRACT_PATH=/ruta/contrato-fijado python3 demo/crud-run check-resources`
+para las pruebas Docker HTTP/MariaDB afectadas, o `check-minimal` para la variante de aplicación mínima.
+Ambos comandos detienen sus contenedores aislados en `finally`. Véanse las [instrucciones](demo/CRUD.md).
