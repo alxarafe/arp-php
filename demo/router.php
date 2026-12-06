@@ -82,6 +82,10 @@ try {
     if (PHP_SAPI === 'cli') {
         exit(0); // Startup preflight; fail before opening the HTTP port if sources/configuration are invalid.
     }
+    $path = rawurldecode(explode('?', $_SERVER['REQUEST_URI'], 2)[0]);
+    if (str_starts_with($path, '/demo/crud/')) {
+        header('Cache-Control: no-store');
+    }
     $supplied = $_SERVER['HTTP_ORIGIN'] ?? null;
     $allowed = $origin === $supplied;
     if ($allowed) {
@@ -101,7 +105,6 @@ try {
         problem(403, 'DEMO_ORIGIN_NOT_ALLOWED');
         return;
     }
-    $path = rawurldecode(explode('?', $_SERVER['REQUEST_URI'], 2)[0]);
     if (str_starts_with($path, '/demo/crud/')) {
         require __DIR__ . '/crud.php';
         crudRoute($path, $method, $allowed);
@@ -120,10 +123,10 @@ try {
         return;
     }
     if ($path === '/demo/info') {
-        output(200, ['demoProtocol' => 'arp-demo-php/1', 'runtime' => 'php',
+        output(200, ['demoProtocol' => 'arp-demo-php/1', 'runtime' => 'php', 'crudProtocol' => 'arp-demo-php-crud/2',
             'libraryContractRef' => trim(file_get_contents(dirname(__DIR__) . '/contract.ref')),
             'capabilities' => ['dictionary.list', 'dictionary.describe', 'dictionary.validate',
-                ...(strlen(getenv('ARP_DEMO_CRUD_TOKEN') ?: '') >= 32 ? ['crud.metadata', 'crud.invoke'] : [])],
+                ...(strlen(getenv('ARP_DEMO_CRUD_TOKEN') ?: '') >= 32 ? ['crud.targets', 'crud.metadata', 'crud.invoke'] : [])],
             'sources' => $hashes]);
     } elseif ($path === '/demo/dictionary/elements') {
         $elements = [];

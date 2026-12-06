@@ -46,7 +46,7 @@ info = json.loads(text)
 assert info["demoProtocol"] == "arp-demo-" + RUNTIME + "/1" and info["runtime"] == RUNTIME
 expected = {"dictionary.list", "dictionary.describe", "dictionary.validate"}
 if os.environ.get("ARP_DEMO_CRUD_ENABLED") == "1":
-    expected |= {"crud.metadata", "crud.invoke"}
+    expected |= {"crud.targets", "crud.metadata", "crud.invoke"}
 assert set(info["capabilities"]) == expected
 assert headers["Access-Control-Allow-Origin"] == ORIGIN
 for source in info["sources"]:

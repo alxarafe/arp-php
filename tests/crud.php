@@ -20,7 +20,7 @@ $manifest = json_decode(
     JSON_THROW_ON_ERROR
 );
 $pin = trim(file_get_contents(__DIR__ . '/../write-contract.ref'));
-check($pin === 'd7a6d289d3f4a74a229ea62b742d42a2d3e10f26', 'reviewed neutral write contract pin');
+check($pin === 'e096085177d59b02a997e8a9528dc784cd2af823', 'reviewed neutral write contract pin');
 foreach ($manifest['reuse'] as $reference) {
     check(hash_file('sha256', $root . '/' . $reference['path']) === $reference['sha256'], 'unchanged shared fixtures');
     $source = json_decode(file_get_contents($root . '/' . $reference['path']), true, 512, JSON_THROW_ON_ERROR);

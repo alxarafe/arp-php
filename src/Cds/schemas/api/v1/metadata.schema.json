@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://alxarafe.org/arp/drafts/api/v1/metadata.schema.json",
+  "title": "Unreleased ARP-API-001/002A metadata",
+  "type": "object",
+  "required": [
+    "apiVersion",
+    "target",
+    "label",
+    "operations",
+    "fields",
+    "identity",
+    "pagination"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "arp.metadata/v1"
+    },
+    "target": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]*(\\.[A-Za-z][A-Za-z0-9_-]*)+$(?![\\s\\S])"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "operations": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "LIST",
+          "GET",
+          "CREATE",
+          "UPDATE",
+          "DELETE"
+        ]
+      },
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "type",
+          "nullable",
+          "key",
+          "constraints",
+          "requiredOnCreate",
+          "operations"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "type": {
+            "enum": [
+              "INTEGER",
+              "STRING",
+              "TEXT"
+            ]
+          },
+          "nullable": {
+            "type": "boolean"
+          },
+          "key": {
+            "type": "boolean"
+          },
+          "constraints": {
+            "type": "object",
+            "properties": {
+              "minimum": {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]*)$(?![\\s\\S])"
+              },
+              "maximum": {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]*)$(?![\\s\\S])"
+              },
+              "multipleOf": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$(?![\\s\\S])"
+              },
+              "minimumLength": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              },
+              "maximumLength": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              },
+              "pattern": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "requiredOnCreate": {
+            "type": "boolean"
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "LIST",
+                "GET",
+                "CREATE",
+                "UPDATE"
+              ]
+            },
+            "uniqueItems": true,
+            "minItems": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 128
+    },
+    "identity": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "fields"
+          ],
+          "properties": {
+            "kind": {
+              "const": "components"
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "reference"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "pagination": {
+      "type": "object",
+      "required": [
+        "defaultLimit",
+        "maxLimit"
+      ],
+      "properties": {
+        "defaultLimit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "maxLimit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

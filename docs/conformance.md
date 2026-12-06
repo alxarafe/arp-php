@@ -4,6 +4,74 @@
 [ARP-INTEGER-002](integer-002.md) y su [matriz](integer-conformance.json) describen el candidato activo;
 las cifras, tipos y revisiones originales que siguen se conservan como evidencia histórica.
 
+## ARP-API-001/002B — Generic CRUD HTTP profile
+
+The active three contract pins are `e096085177d59b02a997e8a9528dc784cd2af823`.
+The implementation follows `docs/features/arp-api-001-002a.md`, `schemas/api/v1`, `fixtures/api/v1`
+and `examples/api/v1` at that revision. Earlier sections below retain their historical pins and results.
+
+`CrudApiProfile` derives neutral catalog/metadata documents from resolved projections/models and existing
+registrations. The metadata schema is copied byte for byte and validates generated documents before exposure.
+Declaration, publication (`PublishedTargets`), executor activation, trusted provider evidence and current policy
+intersect. The existing all-fields read requirement is preserved; partial projection authorization never publishes
+an unexecutable read. Field order, key order, exact decimal constraint strings, per-field write permissions and
+explicit CREATE presence are preserved. Internal projection/physical identifiers and storage-only constraint
+members are omitted. Missing and unauthorized targets both produce the same generic unavailable response.
+
+Presence is based on the executor's actual omission behavior: every key requires input, even nullable keys;
+a nullable non-key may be omitted because CrudHost explicitly supplies null. Defaults, generated/server values
+and hidden required fields have no new evidence mechanism. CREATE is removed if required input is unavailable;
+all writes require complete authorized GET for baseline, consent and recovery. DELETE additionally requires all
+model fields to be displayed. Opaque HTTP identities, generated identities and compound writes are disabled.
+Compound component identity remains supported by the read provider within its existing INTEGER key bounds.
+Metadata probes perform bounded provider reads and provider transactions with a no-DML callback, followed by
+checked cleanup/rollback. They never call insert/update/delete or validate a fabricated CREATE candidate.
+
+The three routes expose `arp-demo-php-crud/2`; target selection is mandatory and unknown/duplicate query
+parameters are rejected. Catalog/metadata are direct `arp.targets/v1` / `arp.metadata/v1` documents. The HTTP
+extensions preserve pagination bounds, partial UPDATE baselines/reload, and DELETE complete-value consent.
+`/demo/info` adds `crudProtocol` and `crud.targets`. Every CRUD route requires Bearer, uses no-store (including
+CORS rejections), and retains existing exact-origin, JSON, body-size and loopback restrictions. Invocations still
+use CrudHost/ListGetHost, provider results/diagnostics and the existing uncertain-write semantics. The transport
+`demo/crud.php` contains no concrete target, entity or field names; seed ownership and resource restrictions live
+in `demo/crud-composition.php`.
+
+Docker evidence (PHP 8.6, MariaDB 12.3):
+
+| Verification | Result and scope |
+|---|---|
+| Contract `tools/check_api_draft.py` | 43/43 original API vectors; static document/evidence oracle only |
+| `composer test:api` | Generated neutral schemas, public alias independent of projection/entity, operation/field restrictions, denied/unknown equivalence, revocation, technical failure, presence and identity gates |
+| Affected PHP suites | discovery, publications (27 shared), minimal-crud (27 shared), listget, crud (14 codec + 76 UPDATE references), cds-read and core |
+| `providers/crud-docker.py` | 46/117 native shared write vectors, 22 native evidence groups; INTEGER 178 assertions; seed preparation/foreign-database isolation |
+| `demo/crud-run check` and `check-minimal` | 62 real HTTP requests per composition, five operations, exact values, partial UPDATE, conflicts, DELETE consent, authentication/query/CORS errors, no-store, 30 seed rows preserved in each |
+| Demo isolation/discovery | Seven resource rejection cases and actual MariaDB configuration/discovery in both compositions |
+| PHPCS / `git diff --check` | Passed |
+
+The 43 fixture vectors describe a broader neutral contract than this enabled HTTP profile. Positive cases for
+verified server values, hidden server values, opaque identities and generated identity describe contractual
+possibilities only. Deterministic unit models test nullable presence and compound identity ordering; they do not
+certify SQL support for arbitrary models. Runtime evidence accredits the explicit INTEGER identity and
+INTEGER/STRING/TEXT execution paths already supported by the provider, with the original concurrency limits
+(including A→B→A), uncertain outcomes and mandatory reconciliation. No general idempotency, automatic retry,
+new authorization language, hidden-state DELETE proof or unknown server default is claimed.
+
+Reproduce using the pinned contract checkout without changing other repositories:
+
+```sh
+# In the PHP 8.6 Docker runner, with the pinned checkout mounted at /contract:
+ARP_CONTRACT_PATH=/contract ARP_WRITE_CONTRACT_PATH=/contract composer test:api
+# Run other affected scripts listed above and composer lint in the same container.
+# On the host, orchestration only; PHP and HTTP clients run inside Docker:
+ARP_WRITE_CONTRACT_PATH=/path/to/pinned-checkout python3 demo/crud-run check
+ARP_WRITE_CONTRACT_PATH=/path/to/pinned-checkout python3 demo/crud-run check-minimal
+python3 providers/crud-docker.py --contract /path/to/pinned-checkout \
+    --output /tmp/new-api-report --php-image arp-cds-read-003-php-test:php86-local
+```
+
+No browser tests, general audit, Angular/AUR work, new engines, DDL generation, migrations, RBAC,
+META-004/005, release, push, PR, merge or tag are part of this implementation.
+
 ## ARP-META-006B — Declarative publication
 
 All three `.ref` files pin `d7a6d289d3f4a74a229ea62b742d42a2d3e10f26` (META-006A, A14/A15, P02/D04).

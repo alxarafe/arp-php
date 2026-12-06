@@ -2,77 +2,9 @@
 
 declare(strict_types=1);
 
-use Alxarafe\Arp\Cds\Physical\MariaDbObservationProvider;
-use Alxarafe\Arp\Dictionary\Configuration\ApplicationCatalog;
-use Alxarafe\Arp\Dictionary\Cds\{CrudHost,ListGetHost};
 use Alxarafe\Arp\Dictionary\Internal\{Parser,Projection};
-use Alxarafe\Arp\MariaDb\{MariaDbRecordReader,MariaDbRecordWriter};
 
-/** Server-owned composition; no client supplied connection, identifier or file path is used here. */
-function crudComposition(): array
-{
-    $database = getenv('ARP_SEED_DATABASE') ?: '';
-    if (preg_match('/\Aarp_seed_[A-Za-z0-9_]{1,54}\z/D', $database) !== 1) {
-        throw new RuntimeException('A dedicated seed database is required');
-    }
-    $host = getenv('ARP_DB_HOST') ?: '127.0.0.1';
-    $port = getenv('ARP_DB_PORT') ?: '3306';
-    $user = getenv('ARP_DB_USER') ?: 'root';
-    $password = getenv('ARP_DB_PASSWORD') ?: '';
-    $connect = static fn(): PDO => new PDO(
-        "mysql:host={$host};port={$port};dbname={$database};charset=utf8mb4",
-        $user,
-        $password,
-        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false,
-            PDO::ATTR_STRINGIFY_FETCHES => true, PDO::ATTR_PERSISTENT => false]
-    );
-    $pdo = $connect();
-    if ($pdo->query('SELECT token FROM __arp_seed_owner LIMIT 1')->fetchColumn() !== 'arp.seed.demo/1') {
-        throw new RuntimeException('Not a demo seed database');
-    }
-    $applicationRoot = getenv('ARP_DEMO_APPLICATION_ROOT') ?: __DIR__ . '/application';
-    $catalog = new ApplicationCatalog($applicationRoot, [
-        'primary' => ['driver' => 'mariadb', 'factory' => static function (
-            string $id,
-            array $target
-        ) use (
-            $connect,
-            $database
-        ): MariaDbObservationProvider {
-            // The marker verified only this database and the demo owns only its original items resource.
-            // CRUD readers/writers use the fixed connection; connection-based routing remains pending.
-            if (
-                $id !== 'demo.items' || $target['connection'] !== 'primary' || $target['table'] !== 'items'
-                || (isset($target['database']) && $target['database'] !== $database)
-                || (isset($target['schema']) && $target['schema'] !== $database)
-            ) {
-                throw new RuntimeException('Binding outside the owned demo resource');
-            }
-            return new MariaDbObservationProvider(
-                $connect,
-                $target['connection'],
-                $id,
-                $database,
-                $target['table'],
-                2
-            );
-        }]
-    ], true);
-    $targets = $catalog->targets();
-    $target = $targets['demo.items'] ?? throw new RuntimeException('Demo target unavailable');
-    $authorizer = static fn($target, $operation, $context): array => [
-        'allowed' => $target === 'demo.items' && ($context['identity'] ?? '') === 'demo-local',
-        'fields' => ['id','code','rating'], 'writableFields' => ['id','code','rating'],
-        'equalities' => new stdClass()
-    ];
-    return [$catalog, new CrudHost(
-        $catalog,
-        new MariaDbRecordReader($connect, 2),
-        new MariaDbRecordWriter($connect, 2),
-        $targets,
-        $authorizer
-    ), $target];
-}
+require_once __DIR__ . '/crud-composition.php';
 
 function crudResult(array $result): void
 {
@@ -89,11 +21,11 @@ function crudRoute(string $path, string $method, bool $allowedOrigin): void
         problem(403, 'DEMO_UNAUTHORIZED');
         return;
     }
-    if (!in_array($path, ['/demo/crud/metadata','/demo/crud/invoke'], true)) {
+    if (!in_array($path, ['/demo/crud/targets','/demo/crud/metadata','/demo/crud/invoke'], true)) {
         problem(404, 'DEMO_HTTP_ERROR');
         return;
     }
-    if ($method !== ($path === '/demo/crud/metadata' ? 'GET' : 'POST')) {
+    if ($method !== ($path === '/demo/crud/invoke' ? 'POST' : 'GET')) {
         problem(405, 'DEMO_HTTP_ERROR');
         return;
     }
@@ -103,32 +35,35 @@ function crudRoute(string $path, string $method, bool $allowedOrigin): void
     }
     $context = ['identity' => 'demo-local', 'policyRevision' => 'demo-http-1'];
     if ($method === 'GET') {
-        [$catalog, , $registration] = crudComposition();
-        $snapshot = $catalog->resolve();
-        if (!$snapshot->valid) {
-            output(503, $snapshot->projection());
+        $query = $_SERVER['QUERY_STRING'] ?? '';
+        if ($path === '/demo/crud/targets') {
+            if ($query !== '') {
+                problem(400, 'DEMO_INPUT_SHAPE');
+                return;
+            }
+            [, , $profile] = crudComposition();
+            output(200, $profile->targets($context) + ['demoProtocol' => 'arp-demo-php-crud/2']);
             return;
         }
-        $resolved = $snapshot->projection();
-        $projection = ListGetHost::find($resolved->projections, $registration['projection']);
-        $model = ListGetHost::find($resolved->models, $projection->entity);
-        // Publish logical form data only, never physical database/connection metadata.
-        $fields = [];
-        $modelFields = array_column($model->fields, null, 'name');
-        foreach ($registration['fields'] as $name) {
-            $field = $modelFields[$name];
-            if (in_array($field->name, $registration['fields'], true)) {
-                $fields[] = ['name' => $field->name, 'type' => $field->type,
-                    'constraints' => $field->constraints, 'label' => $field->label ?? $field->name,
-                    'nullable' => $field->physical->nullable ?? false,
-                    'key' => in_array($field->name, $model->physical->primaryKey, true)];
-            }
+        if (preg_match('/\Atarget=([^&;]+)\z/D', $query, $match) !== 1) {
+            problem(400, 'DEMO_INPUT_SHAPE');
+            return;
         }
-        output(200, ['demoProtocol' => 'arp-demo-php-crud/1', 'target' => 'demo.items',
-            'projection' => $projection->id, 'operations' => $registration['operations'], 'fields' => $fields,
-            'pagination' => ['defaultLimit' => 10, 'maxLimit' => 100, 'maxPage' => 100],
-            'delete' => ['confirmation' => 'complete displayed values', 'privateEvidence' => false],
-            'update' => ['baseline' => 'changed fields', 'onConflict' => 'reload']]);
+        [, , $profile] = crudComposition();
+        $metadata = $profile->metadata(urldecode($match[1]), $context);
+        if ($metadata === null) {
+            problem(404, 'DEMO_TARGET_UNAVAILABLE');
+            return;
+        }
+        $metadata['demoProtocol'] = 'arp-demo-php-crud/2';
+        $metadata['pagination']['maxPage'] = 100;
+        $metadata['delete'] = ['confirmation' => 'complete displayed values', 'privateEvidence' => false];
+        $metadata['update'] = ['baseline' => 'changed fields', 'onConflict' => 'reload'];
+        output(200, $metadata);
+        return;
+    }
+    if (($_SERVER['QUERY_STRING'] ?? '') !== '') {
+        problem(400, 'DEMO_INPUT_SHAPE');
         return;
     }
     if (strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '', 2)[0])) !== 'application/json') {
@@ -145,7 +80,7 @@ function crudRoute(string $path, string $method, bool $allowedOrigin): void
         if (
             !$request instanceof stdClass || !isset($request->target, $request->operation, $request->inputs)
             || array_diff(array_keys((array)$request), ['target','operation','inputs'])
-            || $request->target !== 'demo.items' || !is_string($request->operation)
+            || !is_string($request->target) || !is_string($request->operation)
             || !$request->inputs instanceof stdClass
         ) {
             throw new InvalidArgumentException();
@@ -154,7 +89,17 @@ function crudRoute(string $path, string $method, bool $allowedOrigin): void
         problem(400, 'DEMO_INPUT_SHAPE');
         return;
     }
-    [, $host] = crudComposition();
+    [, $host, $profile] = crudComposition();
+    $metadata = $profile->metadata($request->target, $context);
+    if ($metadata === null) {
+        problem(404, 'DEMO_TARGET_UNAVAILABLE');
+        return;
+    }
+    if (!in_array($request->operation, $metadata['operations'], true)) {
+        crudResult(['status' => 'rejected', 'diagnostics' => [
+            ['code' => 'UNAVAILABLE', 'family' => 'operation-not-allowed']]]);
+        return;
+    }
     $inputs = $request->inputs;
     if ($request->operation === 'DELETE') {
         if (
@@ -165,7 +110,7 @@ function crudRoute(string $path, string $method, bool $allowedOrigin): void
             problem(400, 'DEMO_DELETE_CONFIRMATION_REQUIRED');
             return;
         }
-        $read = $host->readForDelete('demo.items', $inputs->key, $context);
+        $read = $host->readForDelete($request->target, $inputs->key, $context);
         if ($read['status'] !== 'success') {
             crudResult($read);
             return;
