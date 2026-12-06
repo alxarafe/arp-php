@@ -113,6 +113,21 @@ def start(minimal=False):
         raise
 
 
+def http_checks(script, env):
+    contract = Path(env.get('ARP_CONTRACT_PATH', env.get(
+        'ARP_WRITE_CONTRACT_PATH', str(ROOT.parent / 'arp-contract')))).resolve()
+    environment = []
+    for key in ('ARP_DEMO_CRUD_TOKEN', 'ARP_DEMO_MINIMAL', 'ARP_DEMO_CRUD_ENABLED',
+                'ARP_DEMO_ORIGIN', 'ARP_DEMO_PORT'):
+        if key in env:
+            environment += ['-e', key + '=' + env[key]]
+    print(docker('run', '--rm', '--network', 'host', *environment,
+                 '-e', 'ARP_CONTRACT_PATH=/contract',
+                 '--mount', f'type=bind,src={ROOT},dst=/app,readonly',
+                 '--mount', f'type=bind,src={contract},dst=/contract,readonly',
+                 'python:3.13-alpine', 'python', '/app/demo/' + script))
+
+
 if __name__ == '__main__':
     action = sys.argv[1] if len(sys.argv) == 2 else ''
     if action == 'start':
@@ -130,11 +145,11 @@ if __name__ == '__main__':
             print('MariaDB configuration/discovery integration passed')
             env = dict(os.environ, ARP_DEMO_CRUD_TOKEN=json.loads(STATE.read_text())['token'],
                        ARP_DEMO_MINIMAL='1' if minimal else '0')
-            subprocess.run([sys.executable, str(ROOT / 'demo/check-crud-http.py')], env=env, check=True)
+            http_checks('check-crud-http.py', env)
             env.update(ARP_DEMO_CRUD_ENABLED='1', ARP_CONTRACT_PATH=os.environ.get(
                 'ARP_WRITE_CONTRACT_PATH', str(ROOT.parent / 'arp-contract')))
             if not minimal:
-                subprocess.run([sys.executable, str(ROOT / 'demo/check-http.py')], env=env, check=True)
+                http_checks('check-http.py', env)
         finally:
             stop(json.loads(STATE.read_text()))
     else:

@@ -41,7 +41,8 @@
       "@test:core-classification",
       "@test:discovery",
       "@test:minimal-crud",
-      "@test:publications"
+      "@test:publications",
+      "@test:api"
     ],
     "test:conformance": "@php tests/conformance.php",
     "test:runtime": "@php tests/runtime.php",
@@ -58,6 +59,7 @@
     "test:core-classification": "@php tests/core-classification.php",
     "test:discovery": "@php tests/discovery.php",
     "test:minimal-crud": "@php tests/minimal-crud.php",
-    "test:publications": "@php tests/publications.php"
+    "test:publications": "@php tests/publications.php",
+    "test:api": "@php tests/api.php"
   }
 }

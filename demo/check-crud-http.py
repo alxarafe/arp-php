@@ -29,6 +29,8 @@ def request(path, body=None, expected=200, headers=None, raw=None):
     except urllib.error.HTTPError as error:
         result = error
     payload = json.loads(result.read())
+    if path.startswith('/demo/crud/'):
+        assert result.headers.get('Cache-Control') == 'no-store'
     assert result.status == expected, (result.status, payload, expected)
     COUNT += 1
     return payload
@@ -62,7 +64,23 @@ else:
 info = request('/demo/info')
 assert 'dictionary.validate' in info['capabilities'] and 'crud.invoke' in info['capabilities']
 request('/demo/dictionary/elements')
-meta = request('/demo/crud/metadata')
+assert info['crudProtocol'] == 'arp-demo-php-crud/2'
+assert request('/demo/crud/targets') == {'apiVersion': 'arp.targets/v1', 'demoProtocol': 'arp-demo-php-crud/2', 'targets': [{'target': 'demo.items', 'label': 'demo.items'}]}
+request('/demo/crud/metadata', expected=400)
+request('/demo/crud/metadata?target=demo.items&target=demo.items', expected=400)
+request('/demo/crud/targets?target=demo.items', expected=400)
+assert request('/demo/crud/metadata?target=other', expected=404) == request(
+    '/demo/crud/metadata?target=demo.items.public', expected=404)
+request('/demo/crud/metadata?target=null', expected=404)
+request('/demo/crud/metadata?target=demo.items&unknown=1', expected=400)
+request('/demo/crud/targets', expected=403, headers={'Authorization': None})
+request('/demo/crud/metadata?target=demo.items', expected=403, headers={'Authorization': None})
+meta = request('/demo/crud/metadata?target=demo.items')
+assert meta['apiVersion'] == 'arp.metadata/v1' and meta['demoProtocol'] == 'arp-demo-php-crud/2'
+assert meta['identity'] == {'kind': 'components', 'fields': ['id']}
+assert 'projection' not in meta
+assert all(f['requiredOnCreate'] for f in meta['fields'])
+assert 'UPDATE' not in meta['fields'][0]['operations']
 assert meta['operations'] == ['LIST', 'GET', 'CREATE', 'UPDATE', 'DELETE']
 assert {f['name'] for f in meta['fields']} == {'id', 'code', 'rating'}
 assert 'physical' not in json.dumps(meta)
@@ -113,7 +131,7 @@ invoke('LIST', {'limit': 101}, 422)
 invoke('LIST', {'page': 101}, 400)
 invoke('LIST', {'database': 'other'}, 400)
 invoke('GET', {'key': {'components': [{'field': 'id', 'type': 'INTEGER', 'value': '1 OR 1=1'}]}}, 422)
-request('/demo/crud/invoke', {'target': 'other', 'operation': 'LIST', 'inputs': {}}, 400)
+request('/demo/crud/invoke', {'target': 'other', 'operation': 'LIST', 'inputs': {}}, 404)
 request('/demo/crud/invoke', expected=400, raw=b'{"target":"demo.items","target":"other"}')
 request('/demo/crud/invoke', expected=400, raw=b'{"target":"demo.items","operation":"LIST","inputs":{"limit":1,"limit":2}}')
 request('/demo/crud/invoke', expected=400, raw=b'[]')

@@ -235,3 +235,25 @@ activation and current application authorization. Publication grants neither cap
 Both demo configurations now publish `demo.items` declaratively. `composer test:publications` verifies the 27
 shared publication fixtures plus atomic reload and host access checks. HTTP routes and database isolation remain
 unchanged. No RBAC, authentication system, automatic publication or cross-database routing is introduced.
+
+## Generic CRUD HTTP profile
+
+ARP-API-001/002B implements `arp-demo-php-crud/2` against contract
+`e096085177d59b02a997e8a9528dc784cd2af823`. Authenticate every CRUD request with the existing in-memory Bearer:
+`GET /demo/crud/targets`, `GET /demo/crud/metadata?target=<public-target>` and `POST /demo/crud/invoke`.
+Metadata requires an explicit public target and returns `arp.metadata/v1`; the catalog returns `arp.targets/v1`.
+`/demo/info` advertises `crud.targets`, `crud.metadata`, `crud.invoke` and `crudProtocol`.
+
+`CrudApiProfile` derives ordered fields, identity, exact constraints and per-field capabilities from the resolved
+model. It intersects declaration, publication, trusted technical evidence and current authorization, and requires
+GET for write reconciliation. Presence follows the executor's explicit-input/verified-null-omission rule;
+unverified defaults never grant CREATE. Provider probes execute bounded reads and transactions without DML.
+The generic transport contains no entity-specific fields; `demo/crud-composition.php` owns the seed resource,
+connection and authorization restrictions. Partial projection authorization, cross-request opaque references,
+generated identities and compound writes remain disabled. UPDATE baselines, DELETE consent and uncertain-write
+recovery retain the existing guarantees. See [acceptance evidence](docs/conformance.md).
+
+Run `composer test:api` inside the PHP Docker runner with the pinned contract mounted, and use
+`demo/crud-run check` / `check-minimal` for real HTTP. Both PHP and HTTP test clients execute in Docker;
+the host launcher only orchestrates isolated containers. The 43 contract oracle vectors are structural/semantic
+fixture checks, separate from runtime capability evidence.

@@ -234,3 +234,26 @@ Publicar no concede capacidades ni permisos. Ambas configuraciones de demo publi
 declarativamente. `composer test:publications` verifica los 27 fixtures compartidos y las pruebas de recarga atómica
 y acceso en los hosts. Se mantienen las rutas HTTP y el aislamiento de la base de datos. No se introduce RBAC,
 un sistema de autenticación, publicación automática ni enrutamiento entre bases de datos.
+
+## Perfil HTTP CRUD genérico
+
+ARP-API-001/002B implementa `arp-demo-php-crud/2` con el contrato
+`e096085177d59b02a997e8a9528dc784cd2af823`. Cada petición CRUD requiere el Bearer en memoria existente:
+`GET /demo/crud/targets`, `GET /demo/crud/metadata?target=<public-target>` y `POST /demo/crud/invoke`.
+Los metadatos exigen un destino público explícito y devuelven `arp.metadata/v1`; el catálogo usa `arp.targets/v1`.
+`/demo/info` anuncia `crud.targets`, `crud.metadata`, `crud.invoke` y `crudProtocol`.
+
+`CrudApiProfile` deriva del modelo resuelto los campos ordenados, identidad, restricciones exactas y capacidades
+por campo. Intersecta declaración, publicación, evidencia técnica confiable y autorización actual, y exige GET
+para reconciliar escrituras. La presencia sigue la regla del ejecutor de entrada explícita/omisión null verificada;
+los defaults no demostrados nunca conceden CREATE. Las sondas ejecutan lecturas acotadas y transacciones sin DML.
+El transporte genérico no contiene campos específicos de una entidad; `demo/crud-composition.php` conserva las
+restricciones del recurso semilla, conexión y autorización. Siguen deshabilitadas la autorización parcial de
+proyecciones, referencias opacas entre peticiones, identidades generadas y escrituras compuestas. Los valores base
+de UPDATE, consentimiento DELETE y recuperación de escrituras inciertas conservan sus garantías existentes.
+Véase la [evidencia de aceptación](docs/conformance.md).
+
+Ejecutar `composer test:api` dentro del runner PHP Docker con el contrato fijado montado, y
+`demo/crud-run check` / `check-minimal` para HTTP real. PHP y los clientes HTTP de prueba se ejecutan en Docker;
+el lanzador anfitrión solo orquesta contenedores aislados. Los 43 vectores del oráculo contractual comprueban
+estructura y semántica de fixtures, separados de la evidencia de capacidades del runtime.
