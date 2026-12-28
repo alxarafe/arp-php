@@ -10,22 +10,21 @@
 
 ## Architecture and contracts
 
-- [Original dictionary architecture (historical scope)](architecture.md)
-- [CDS metadata](cds-read-002.md) · [Physical metadata](cds-read-003.md)
-- [SQL adapter](sql-php-001.md) · [SQL adapter follow-up](sql-php-002.md)
-- [CRUD](crud-001b.md) · [INTEGER](integer-002.md) · [Seed loading](seed-001.md)
+- [Current architecture](architecture/README.md)
 - Contract revisions: [dictionary](../contract.ref), [read](../listget-contract.ref), [write](../write-contract.ref).
+- Technology-neutral specifications belong to [ARP-Contract](https://github.com/alxarafe/arp-contract).
 
 ## Development and quality
 
 - [Working agreement](../AGENTS.md)
-- [Acceptance evidence](conformance.md) · [Physical metadata audit](cds-read-003-audit.md)
-- [Test inventory](test-001.md) · [Core and adapter verification](test-002.md)
-- [Demo validation](../demo/VALIDATION.md)
+- [Quality and implementation evidence index](qa/README.md)
+- [Acceptance evidence](conformance.md)
 
 ## History
 
+- [Original dictionary architecture](history/dictionary-architecture.md).
 - Former repository overview: [English](history/readme-before-documentation-governance.md) ·
   [Español](history/readme-before-documentation-governance-es.md). These are historical snapshots, not current instructions.
 
-Existing technical and evidence paths are retained pending dependency and reference review.
+Existing technical and evidence paths are retained for compatibility. The architecture and quality indexes provide
+canonical navigation without duplicating implementation records.
