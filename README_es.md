@@ -57,6 +57,7 @@ $result = $catalog->validate('finance.amount', '1.2300');
 
 ## Pruebas y documentación
 
+- [Primeros pasos](docs/public/es/getting-started/getting-started.md).
 - [Índice documental](docs/README.md) y [documentación pública](docs/public/README.md).
 - [Evidencias de aceptación (English)](docs/conformance.md) y [comandos históricos de pruebas (English)](docs/history/readme-before-documentation-governance.md#reproduce-acceptance-tests).
   Utiliza los archivos de referencia de contratos actuales, no los commits literales históricos.

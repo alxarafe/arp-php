@@ -10,3 +10,6 @@ Use the actual public PHP interfaces and the contract revisions pinned in [contr
 Do not infer supported behavior from historical documents, proposals or another runtime.
 The [documentation index](docs/README.md) distinguishes technical references and acceptance evidence.
 The [CRUD demo](demo/CRUD.md) is local-only and is not a production deployment guide.
+
+Read the [AI integration guide](docs/public/en/getting-started/ai-integration.md) and
+[getting started](docs/public/en/getting-started/getting-started.md) for current usage.

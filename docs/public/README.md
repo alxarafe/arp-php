@@ -1,15 +1,17 @@
 # Public documentation / Documentación pública
 
-Start with [README](../../README.md) or [README en español](../../README_es.md).
+[README](../../README.md) · [README en español](../../README_es.md)
 
-English is canonical. Spanish covers the essentials needed to understand and start using the product.
-Translations retain the same relative paths under `es/` and `en/`. Advanced documents may remain English-only.
+English is canonical. Spanish covers the essentials; advanced guides may remain English-only.
 
-## Getting started / Primeros pasos
+| Area / Área | English | Español |
+| --- | --- | --- |
+| Getting started / Primeros pasos | [Getting started](en/getting-started/getting-started.md) | [Primeros pasos](es/getting-started/getting-started.md) |
+| AI integration / Integración IA | [AI-assisted integration](en/getting-started/ai-integration.md) | [English](en/getting-started/ai-integration.md) |
+| Dictionary / Diccionario | [Validation](en/dictionary/validation.md) | [English](en/dictionary/validation.md) |
+| Resources / Recursos | [Publication](en/resources/publication.md) | [English](en/resources/publication.md) |
+| API | [Local CRUD HTTP](en/api/crud-http.md) | [English](en/api/crud-http.md) |
 
-- [Product introduction and Docker check](../../README.md) · [Introducción y prueba Docker](../../README_es.md)
-- [Demostración CRUD (Spanish)](../../demo/CRUD.md)
-- [Dictionary HTTP demonstration (English)](../../demo/README.md)
-
-Dedicated public guides are being organized. See the [general documentation index](../README.md) for existing
-technical references and evidence. Historical documents are not current usage instructions.
+Existing operational references: [CRUD demo (Spanish)](../../demo/CRUD.md) and
+[dictionary HTTP demo (English)](../../demo/README.md).
+See the [general documentation index](../README.md) for technical references and evidence.
