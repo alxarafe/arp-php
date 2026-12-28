@@ -16,7 +16,7 @@
 
 ## Development and quality
 
-- [Working agreement](../AGENTS.md)
+- [Working agreement](../AGENTS.md) · [Contributing](../CONTRIBUTING.md) · [Changelog](../CHANGELOG.md)
 - [Quality and implementation evidence index](qa/README.md)
 - [Acceptance evidence](conformance.md)
 

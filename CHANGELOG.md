@@ -1,0 +1,24 @@
+# Changelog
+
+This file records notable changes to ARP-PHP. Entries under Unreleased describe the source tree, not a published
+package. Contract versions and historical acceptance results are recorded separately in [conformance](docs/conformance.md).
+
+## Unreleased
+
+### Added
+
+- Scalar dictionary validation and exact numeric handling, CDS resolution and physical metadata observation.
+- Neutral LIST/GET execution and SQL read providers for MariaDB, MySQL, PostgreSQL and SQL Server.
+- MariaDB CRUD execution and CSV seed loading.
+- Application configuration, metadata discovery, minimal CRUD metadata and declarative publication.
+- Generic local CRUD HTTP demonstration with two declarative resources: `demo.items` and `demo.customers`.
+- Public documentation, bilingual getting started, architecture and quality indexes, and contribution guidance.
+
+### Changed
+
+- Development targets PHP 8.6 and Symfony YAML 8.2.
+- Contract revisions are pinned independently by the repository reference files.
+- Documentation follows the Alxarafe governance standard; earlier descriptions are retained as historical evidence.
+
+No ARP-PHP release or publication is asserted by this initial changelog. Consult the repository's actual release
+and tag history before assigning entries to a version.

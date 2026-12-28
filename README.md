@@ -58,8 +58,7 @@ $result = $catalog->validate('finance.amount', '1.2300');
 
 - [Getting started](docs/public/en/getting-started/getting-started.md).
 - [Documentation index](docs/README.md) and [public documentation](docs/public/README.md).
-- [Acceptance evidence](docs/conformance.md) and [historical test commands](docs/history/readme-before-documentation-governance.md#reproduce-acceptance-tests).
-  Use the current contract reference files rather than historical commit literals.
+- [Contribution and test instructions](CONTRIBUTING.md), [changelog](CHANGELOG.md) and [acceptance evidence](docs/conformance.md).
 - [AI entry point](llms.txt).
 
 ## Status and license
