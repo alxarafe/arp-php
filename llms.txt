@@ -1,0 +1,12 @@
+# ARP-PHP
+
+> PHP implementation of Alxarafe Resource Platform. Under development; production stability is not claimed.
+
+Start with [README.md](README.md) or [README_es.md](README_es.md), then the [public documentation index](docs/public/README.md).
+Read [AGENTS.md](AGENTS.md) before modifying this repository.
+
+Use the actual public PHP interfaces and the contract revisions pinned in [contract.ref](contract.ref),
+[listget-contract.ref](listget-contract.ref) and [write-contract.ref](write-contract.ref).
+Do not infer supported behavior from historical documents, proposals or another runtime.
+The [documentation index](docs/README.md) distinguishes technical references and acceptance evidence.
+The [CRUD demo](demo/CRUD.md) is local-only and is not a production deployment guide.
