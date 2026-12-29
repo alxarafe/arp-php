@@ -134,8 +134,21 @@ abstract readonly class MySqlObservationProviderBase implements PhysicalObservat
             if (!$rows || count($rows) > 2048) {
                 throw new ObservationException();
             }
-            $constraints = $this->rows($connection, 'SELECT CONSTRAINT_NAME, CONSTRAINT_TYPE
-                FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?');
+            $constraints = $this->rows($connection, 'SELECT CONSTRAINT_SCHEMA, TABLE_SCHEMA, TABLE_NAME,
+                CONSTRAINT_NAME, CONSTRAINT_TYPE' . ($this->mariaDb() ? '' : ', ENFORCED') . '
+                FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
+                ORDER BY BINARY CONSTRAINT_NAME, CONSTRAINT_TYPE');
+            $checks = $this->rows($connection, 'SELECT t.CONSTRAINT_SCHEMA, t.TABLE_SCHEMA, t.TABLE_NAME,
+                t.CONSTRAINT_NAME, c.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS t
+                JOIN information_schema.CHECK_CONSTRAINTS c ON c.CONSTRAINT_SCHEMA = t.CONSTRAINT_SCHEMA
+                AND c.CONSTRAINT_NAME = t.CONSTRAINT_NAME' . ($this->mariaDb()
+                    ? ' AND c.TABLE_NAME = t.TABLE_NAME' : '') . '
+                WHERE t.TABLE_SCHEMA = ? AND t.TABLE_NAME = ? AND t.CONSTRAINT_TYPE = \'CHECK\'
+                ORDER BY BINARY t.CONSTRAINT_NAME');
+            $references = $this->rows($connection, 'SELECT CONSTRAINT_SCHEMA, CONSTRAINT_NAME, TABLE_NAME,
+                UNIQUE_CONSTRAINT_SCHEMA, UNIQUE_CONSTRAINT_NAME, REFERENCED_TABLE_NAME,
+                MATCH_OPTION, UPDATE_RULE, DELETE_RULE FROM information_schema.REFERENTIAL_CONSTRAINTS
+                WHERE CONSTRAINT_SCHEMA = ? AND TABLE_NAME = ? ORDER BY BINARY CONSTRAINT_NAME');
             $columnRows = $rows;
             $keys = $this->rows($connection, 'SELECT CONSTRAINT_NAME, COLUMN_NAME, ORDINAL_POSITION,
                 REFERENCED_TABLE_SCHEMA, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
@@ -155,6 +168,8 @@ abstract readonly class MySqlObservationProviderBase implements PhysicalObservat
                 'table' => $tableRow,
                 'columns' => $columnRows,
                 'constraints' => $constraints,
+                'checks' => $checks,
+                'referentialConstraints' => $references,
                 'keys' => $keys,
                 'indexes' => $indexRows,
             ];

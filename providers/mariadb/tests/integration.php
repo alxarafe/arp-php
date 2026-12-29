@@ -356,6 +356,41 @@ foreach (['virtual_value' => 'virtual', 'stored_value' => 'stored'] as $name => 
 same($defaults->physicalFromDiscovery($defaultSnapshot), $defaults->observe(), 'defaults physical equivalence');
 $additional[] = 'informative-defaults-generation';
 echo 'PASS informative defaults and generation' . PHP_EOL;
+$admin->exec('CREATE TABLE constraint_parent(id INT PRIMARY KEY)');
+$admin->exec('CREATE TABLE constraint_child(id INT, parent_id INT, a INT, b INT,
+    CONSTRAINT shared_check CHECK(id > 0),
+    CONSTRAINT fk_single FOREIGN KEY(parent_id) REFERENCES constraint_parent(id)
+        ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT fk_composite FOREIGN KEY(a,b) REFERENCES parent(a,b)
+        ON DELETE CASCADE ON UPDATE RESTRICT)');
+$admin->exec('CREATE TABLE constraint_other(id INT, CONSTRAINT shared_check CHECK(id < 0))');
+$constraintProvider = new MariaDbObservationProvider($connect, 'primary', $physicalId, 'arpcds', 'constraint_child');
+$constraintSnapshot = $constraintProvider->discover();
+$checkFacts = $constraintSnapshot['checks'];
+same(count($checkFacts), 1, 'CHECK scoped to the observed table');
+same($checkFacts[0]['CONSTRAINT_NAME'], 'shared_check', 'CHECK identity');
+same($checkFacts[0]['TABLE_NAME'], 'constraint_child', 'CHECK table identity');
+$nativeCheck = $admin->query("SELECT CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS
+    WHERE CONSTRAINT_SCHEMA='arpcds' AND TABLE_NAME='constraint_child'
+    AND CONSTRAINT_NAME='shared_check'")->fetchColumn();
+same($checkFacts[0]['CHECK_CLAUSE'], $nativeCheck, 'complete native CHECK clause');
+check(str_contains($nativeCheck, '>'), 'CHECK belongs to child, not other table');
+$referenceFacts = array_column($constraintSnapshot['referentialConstraints'], null, 'CONSTRAINT_NAME');
+same(count($referenceFacts), 2, 'both foreign key constraints retained');
+same($referenceFacts['fk_single']['DELETE_RULE'], 'SET NULL', 'single FK delete action');
+same($referenceFacts['fk_single']['UPDATE_RULE'], 'CASCADE', 'single FK update action');
+same($referenceFacts['fk_composite']['DELETE_RULE'], 'CASCADE', 'composite FK delete action');
+same($referenceFacts['fk_composite']['UPDATE_RULE'], 'RESTRICT', 'composite FK update action');
+foreach ($referenceFacts as $facts) {
+    same($facts['UNIQUE_CONSTRAINT_SCHEMA'], 'arpcds', 'referenced constraint schema');
+    same($facts['UNIQUE_CONSTRAINT_NAME'], 'PRIMARY', 'referenced constraint name');
+    same($facts['MATCH_OPTION'], 'NONE', 'native match option');
+}
+same($referenceFacts['fk_single']['REFERENCED_TABLE_NAME'], 'constraint_parent', 'single FK target');
+same($referenceFacts['fk_composite']['REFERENCED_TABLE_NAME'], 'parent', 'composite FK target');
+same($constraintProvider->physicalFromDiscovery($constraintSnapshot), $constraintProvider->observe(), 'FK equivalence');
+$additional[] = 'informative-checks-referential-actions';
+echo 'PASS informative checks and referential actions' . PHP_EOL;
 $admin->exec("CREATE USER 'limited'@'%' IDENTIFIED BY '" . $password . "'");
 $admin->exec("GRANT SELECT(id) ON arpcds.items TO 'limited'@'%'");
 $limited = new PDO($dsn, 'limited', $password, $options);
