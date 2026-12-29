@@ -59,6 +59,49 @@ Contract::same(
     $vectors->exampleExpected,
     'Shared YAML example'
 );
+// Host-side expectations are independent of the pinned publication document schema.
+$document = (object)['apiVersion' => 'arp.publications/v1', 'publications' => (object)[
+    'demo.items' => (object)['projection' => 'demo.items.public', 'operations' => ['GET']],
+]];
+$views = [(object)['id' => 'demo.items.public', 'operations' => ['GET'], 'fields' => [
+    (object)['name' => 'id'], (object)['name' => 'code'], (object)['name' => 'rating'],
+]]];
+$baseline = Publications::resolve($document, $views);
+foreach ([['id', 'code', 'rating'], ['rating', 'id', 'code']] as $fields) {
+    Contract::same(Publications::resolve($document, $views, ['demo.items' => $fields]), $baseline, 'Exact fields');
+}
+foreach (
+    [
+        ['demo.items' => ['id', 'code', 'unknown']],
+        ['demo.items' => ['id', 'code']],
+        ['demo.items' => ['id', 'code', 'rating', 'rating']],
+        ['demo.items' => ['id', 'code', 'rating', 'unknown']],
+        ['demo.items' => ['id', 'code', 1]],
+        ['demo.items' => ['a' => 'id', 'b' => 'code', 'c' => 'rating']],
+        ['demo.items' => null],
+        ['demo.items' => []],
+        ['demo.unknown' => ['id']],
+    ] as $expectations
+) {
+    try {
+        Publications::resolve($document, $views, $expectations);
+        throw new RuntimeException('Invalid field expectation accepted');
+    } catch (ConfigurationFailure $error) {
+        Contract::same(
+            $error->reason,
+            isset($expectations['demo.unknown']) ? 'PUBLICATION_UNRESOLVED' : 'PUBLICATION_FIELDS_MISMATCH',
+            'Field expectation rejection'
+        );
+    }
+}
+$document->publications->{'demo.items'}->operations = ['DELETE'];
+try {
+    Publications::resolve($document, $views, ['demo.items' => ['id', 'code', 'rating']]);
+    throw new RuntimeException('Operation expansion accepted');
+} catch (ConfigurationFailure $error) {
+    Contract::same($error->reason, 'OPERATION_EXPANSION', 'Field expectations grant no operations');
+}
+echo "Publications: host-side field expectations passed.\n";
 $base = sys_get_temp_dir() . '/arp-publications-' . bin2hex(random_bytes(8));
 tree(__DIR__ . '/fixtures/application-items', $base);
 try {

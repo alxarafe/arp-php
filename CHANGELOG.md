@@ -11,6 +11,7 @@ package. Contract versions and historical acceptance results are recorded separa
 - Neutral LIST/GET execution and SQL read providers for MariaDB, MySQL, PostgreSQL and SQL Server.
 - MariaDB CRUD execution and CSV seed loading.
 - Application configuration, metadata discovery, minimal CRUD metadata and declarative publication.
+- Optional PHP host assertions of exact publication field membership.
 - Generic local CRUD HTTP demonstration with two declarative resources: `demo.items` and `demo.customers`.
 - Public documentation, bilingual getting started, architecture and quality indexes, and contribution guidance.
 

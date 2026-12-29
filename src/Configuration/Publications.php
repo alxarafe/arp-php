@@ -7,7 +7,11 @@ namespace Alxarafe\Arp\Dictionary\Configuration;
 /** Resolves publication only: neither executor capabilities nor application policy are granted here. */
 final class Publications
 {
-    public static function resolve(mixed $document, array $projections): array
+    /**
+     * Optional trusted field expectations are keyed by public target identifier.
+     * They assert exact field membership, not field-level authorization.
+     */
+    public static function resolve(mixed $document, array $projections, array $expectedFields = []): array
     {
         Connections::validate($document, 'publications');
         $indexed = array_column($projections, null, 'id');
@@ -21,6 +25,25 @@ final class Publications
             }
             $targets[$id] = ['projection' => $reference, 'operations' => $operations,
                 'fields' => array_column($projection->fields, 'name')];
+        }
+        foreach ($expectedFields as $id => $expected) {
+            if (!isset($targets[$id])) {
+                throw new ConfigurationFailure('PUBLICATION_UNRESOLVED');
+            }
+            if (!is_array($expected) || !array_is_list($expected)) {
+                throw new ConfigurationFailure('PUBLICATION_FIELDS_MISMATCH');
+            }
+            foreach ($expected as $field) {
+                if (!is_string($field)) {
+                    throw new ConfigurationFailure('PUBLICATION_FIELDS_MISMATCH');
+                }
+            }
+            $actual = $targets[$id]['fields'];
+            sort($expected, SORT_STRING);
+            sort($actual, SORT_STRING);
+            if ($expected !== $actual) {
+                throw new ConfigurationFailure('PUBLICATION_FIELDS_MISMATCH');
+            }
         }
         return $targets;
     }
