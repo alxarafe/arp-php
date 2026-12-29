@@ -43,6 +43,10 @@ def main():
     # This script lives under providers/ in every runtime repository.
     source = Path(__file__).resolve().parents[1]
     ref = (source / 'contract.ref').read_text().strip()
+    if STACK == 'php':
+        for name in ('write-contract.ref', 'listget-contract.ref'):
+            if (source / name).read_text().strip() != ref:
+                raise RuntimeError('Integration requires matching contract revisions: ' + name)
     contract = options.contract.resolve()
     assert run('git', '-C', str(contract), 'rev-parse', 'HEAD').stdout.strip() == ref, 'Wrong contract revision'
     assert not run('git', '-C', str(contract), 'status', '--porcelain').stdout.strip(), 'Dirty contract'
@@ -138,7 +142,9 @@ def main():
                         '--mount', 'type=bind,src=' + str(work) + ',dst=/work',
                         '--mount', 'type=bind,src=' + str(contract) + ',dst=/contract,readonly',
                         '--mount', 'type=volume,src=' + volume + ',dst=/physical-store',
-                        '-w', '/work', '-e', 'ARP_CONTRACT_PATH=/contract', '-e', 'ARP_DB_HOST=db',
+                        '-w', '/work', '-e', 'ARP_CONTRACT_PATH=/contract',
+                        '-e', 'ARP_WRITE_CONTRACT_PATH=/contract',
+                        '-e', 'ARP_LISTGET_CONTRACT_PATH=/contract', '-e', 'ARP_DB_HOST=db',
                         '-e', 'ARP_DB_PASSWORD=' + password, '-e', 'ARP_CDS_RUN_TOKEN=' + token,
                         '-e', 'ARP_PHYSICAL_STORE=/physical-store', '-e', 'ARP_PERSIST_PHASE=' + phase,
                         '-e', 'COMPOSER_ROOT_VERSION=dev-integration', '-e', 'GIT_CONFIG_COUNT=1',

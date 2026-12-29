@@ -241,6 +241,17 @@ same(
     'CHECK cannot produce a false proof'
 );
 $additional[] = 'native-check-no-false-compatibility';
+$discoveryProvider = new MariaDbObservationProvider($connect, 'primary', $physicalId, 'arpcds', 'checked');
+$snapshot = $discoveryProvider->discover();
+same($snapshot['columns'][0]['DATA_TYPE'], 'smallint', 'discovery retains native type');
+check(in_array('CHECK', array_column($snapshot['constraints'], 'CONSTRAINT_TYPE'), true), 'CHECK retained');
+$offline = true;
+try {
+    same($discoveryProvider->physicalFromDiscovery($snapshot), $checked, 'offline transformation equivalence');
+} finally {
+    $offline = false;
+}
+
 
 $admin->exec('CREATE TABLE `Odd.Table`(id INT)');
 check(count($observer('Odd.Table')->observe()->columns) === 1, 'literal physical identifier');

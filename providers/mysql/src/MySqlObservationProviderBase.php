@@ -49,6 +49,12 @@ abstract readonly class MySqlObservationProviderBase implements PhysicalObservat
 
     public function observe(): object
     {
+        return $this->physicalFromDiscovery($this->discover());
+    }
+
+    /** Experimental development API: catalog rows only, not a portable metadata contract. */
+    public function discover(): array
+    {
         $connection = null;
         try {
             $candidate = ($this->connect)();
@@ -126,118 +132,31 @@ abstract readonly class MySqlObservationProviderBase implements PhysicalObservat
             }
             $constraints = $this->rows($connection, 'SELECT CONSTRAINT_NAME, CONSTRAINT_TYPE
                 FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?');
-            $hasChecks = (bool)array_filter($constraints, static fn($c) => $c['CONSTRAINT_TYPE'] === 'CHECK');
-            $columns = [];
-            foreach ($rows as $row) {
-                if (
-                    !in_array($row['IS_NULLABLE'], ['YES','NO'], true)
-                    || !in_array($row['IS_GENERATED'], ['ALWAYS','NEVER'], true)
-                    || $row['COLUMN_NAME'] === '' || $row['COLUMN_TYPE'] === ''
-                ) {
-                    throw new ObservationException();
-                }
-                $column = (object)['name' => $row['COLUMN_NAME'],'nativeType' => $row['COLUMN_TYPE'],
-                    'ordinal' => (int)$row['ORDINAL_POSITION'],'nullable' => $row['IS_NULLABLE'] === 'YES',
-                    'identity' => str_contains($row['EXTRA'], 'auto_increment'),
-                    'generated' => $row['IS_GENERATED'] === 'ALWAYS'];
-                $unsigned = str_contains($row['COLUMN_TYPE'], 'unsigned');
-                $type = match ($row['DATA_TYPE']) {
-                    'tinyint','smallint','int','bigint' => 'INTEGER',
-                    'char','varchar' => 'STRING',
-                    'decimal' => 'DECIMAL',
-                    'date' => 'DATE',
-                    'tinytext','text','mediumtext','longtext' => 'TEXT',
-                    default => null
-                };
-                // Native CHECK expressions are not a new portable constraint grammar. Do not prove their domain.
-                if ($hasChecks) {
-                    $type = null;
-                    if ($row['IS_NULLABLE'] === 'YES') {
-                        unset($column->nullable);
-                    }
-                }
-                if ($type !== null) {
-                    $column->scalarType = $type;
-                }
-                if ($type === 'INTEGER') {
-                    $bits = ['tinyint' => 8,'smallint' => 16,'int' => 32,'bigint' => 64]
-                        [$row['DATA_TYPE']];
-                    [$lo,$hi] = Integer::domain($bits, !$unsigned);
-                    $column->integerRange = (object)['minimum' => $lo,'maximum' => $hi];
-                }
-                if ($type === 'STRING' && $row['CHARACTER_MAXIMUM_LENGTH'] !== null) {
-                    $column->characterLength = (object)['value' => (int)$row['CHARACTER_MAXIMUM_LENGTH'],
-                        'unit' => 'CHARACTERS'];
-                }
-                if (
-                    $row['DATA_TYPE'] === 'decimal' && $row['NUMERIC_PRECISION'] !== null
-                    && $row['NUMERIC_SCALE'] !== null
-                ) {
-                    $column->decimalGeometry = (object)['precision' => (int)$row['NUMERIC_PRECISION'],
-                        'scale' => (int)$row['NUMERIC_SCALE']];
-                }
-                $columns[] = $column;
-            }
+            $columnRows = $rows;
             $keys = $this->rows($connection, 'SELECT CONSTRAINT_NAME, COLUMN_NAME, ORDINAL_POSITION,
                 REFERENCED_TABLE_SCHEMA, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
                 FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
                 ORDER BY BINARY CONSTRAINT_NAME, ORDINAL_POSITION');
-            $primary = [];
-            $foreign = [];
-            foreach ($keys as $key) {
-                if ($key['CONSTRAINT_NAME'] === 'PRIMARY') {
-                    $primary[] = $key['COLUMN_NAME'];
-                }
-                if ($key['REFERENCED_TABLE_NAME'] !== null) {
-                    $name = $key['CONSTRAINT_NAME'];
-                    $foreign[$name] ??= (object)['name' => $name,'columns' => [], 'target' => (object)[
-                        'schema' => $key['REFERENCED_TABLE_SCHEMA'],'table' => $key['REFERENCED_TABLE_NAME'],
-                            'columns' => []]];
-                    $foreign[$name]->columns[] = $key['COLUMN_NAME'];
-                    $foreign[$name]->target->columns[] = $key['REFERENCED_COLUMN_NAME'];
-                }
-            }
-            foreach ($constraints as $constraint) {
-                if (
-                    $constraint['CONSTRAINT_TYPE'] === 'FOREIGN KEY'
-                    && !isset($foreign[$constraint['CONSTRAINT_NAME']])
-                ) {
-                    throw new ObservationException();
-                }
-                if ($constraint['CONSTRAINT_TYPE'] === 'PRIMARY KEY' && !$primary) {
-                    throw new ObservationException();
-                }
-            }
-            ksort($foreign, SORT_STRING);
-            $indexes = [];
-            $complete = true;
-            $rows = $this->rows($connection, 'SELECT INDEX_NAME, COLUMN_NAME, NON_UNIQUE, SEQ_IN_INDEX, SUB_PART,
+            $indexRows = $this->rows($connection, 'SELECT INDEX_NAME, COLUMN_NAME, NON_UNIQUE, SEQ_IN_INDEX, SUB_PART,
                 INDEX_TYPE FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
                 ORDER BY BINARY INDEX_NAME, SEQ_IN_INDEX');
-            foreach ($rows as $row) {
-                if (
-                    $row['COLUMN_NAME'] === null || $row['SUB_PART'] !== null
-                    || !in_array($row['INDEX_TYPE'], ['BTREE','HASH'], true)
-                ) {
-                    $complete = false;
-                }
-                $name = $row['INDEX_NAME'];
-                $indexes[$name] ??= (object)['name' => $name,'columns' => [],'unique' => $row['NON_UNIQUE'] === '0'];
-                $indexes[$name]->columns[] = $row['COLUMN_NAME'];
-            }
-            ksort($indexes, SORT_STRING);
-            $result = (object)['apiVersion' => 'arp.physical/v1','id' => $this->physicalId,'kind' => 'table',
-                'source' => (object)['provider' => $this->provider,'dialect' => $this->mariaDb() ? 'mariadb' : 'mysql',
+            $discovery = [
+                'source' => [
+                    'provider' => $this->provider,
+                    'dialect' => $this->mariaDb() ? 'mariadb' : 'mysql',
                     'schema' => $observedSchema,
-                    'name' => $observedName,'engineVersion' => $version],
-                'columns' => $columns,'primaryKey' => $primary,'foreignKeys' => array_values($foreign)];
-            if ($complete) {
-                $result->indexes = array_values($indexes);
-            }
+                    'name' => $observedName,
+                    'engineVersion' => $version,
+                ],
+                'columns' => $columnRows,
+                'constraints' => $constraints,
+                'keys' => $keys,
+                'indexes' => $indexRows,
+            ];
             if (!$connection->commit()) {
                 throw new ObservationException();
             }
-            return $result;
+            return $discovery;
         } catch (PDOException) {
             throw new ObservationException();
         } finally {
@@ -252,6 +171,115 @@ abstract readonly class MySqlObservationProviderBase implements PhysicalObservat
                 }
             }
         }
+    }
+
+    /** Transform a trusted snapshot returned by discover(); no database access or freshness check. */
+    public function physicalFromDiscovery(array $discovery): object
+    {
+        $rows = $discovery['columns'];
+        $constraints = $discovery['constraints'];
+        $keys = $discovery['keys'];
+        $hasChecks = (bool)array_filter($constraints, static fn($c) => $c['CONSTRAINT_TYPE'] === 'CHECK');
+        $columns = [];
+        foreach ($rows as $row) {
+            if (
+                !in_array($row['IS_NULLABLE'], ['YES','NO'], true)
+                || !in_array($row['IS_GENERATED'], ['ALWAYS','NEVER'], true)
+                || $row['COLUMN_NAME'] === '' || $row['COLUMN_TYPE'] === ''
+            ) {
+                throw new ObservationException();
+            }
+            $column = (object)['name' => $row['COLUMN_NAME'],'nativeType' => $row['COLUMN_TYPE'],
+                'ordinal' => (int)$row['ORDINAL_POSITION'],'nullable' => $row['IS_NULLABLE'] === 'YES',
+                'identity' => str_contains($row['EXTRA'], 'auto_increment'),
+                'generated' => $row['IS_GENERATED'] === 'ALWAYS'];
+            $unsigned = str_contains($row['COLUMN_TYPE'], 'unsigned');
+            $type = match ($row['DATA_TYPE']) {
+                'tinyint','smallint','int','bigint' => 'INTEGER',
+                'char','varchar' => 'STRING',
+                'decimal' => 'DECIMAL',
+                'date' => 'DATE',
+                'tinytext','text','mediumtext','longtext' => 'TEXT',
+                default => null
+            };
+            // Native CHECK expressions are not a new portable constraint grammar. Do not prove their domain.
+            if ($hasChecks) {
+                $type = null;
+                if ($row['IS_NULLABLE'] === 'YES') {
+                    unset($column->nullable);
+                }
+            }
+            if ($type !== null) {
+                $column->scalarType = $type;
+            }
+            if ($type === 'INTEGER') {
+                $bits = ['tinyint' => 8,'smallint' => 16,'int' => 32,'bigint' => 64]
+                    [$row['DATA_TYPE']];
+                [$lo,$hi] = Integer::domain($bits, !$unsigned);
+                $column->integerRange = (object)['minimum' => $lo,'maximum' => $hi];
+            }
+            if ($type === 'STRING' && $row['CHARACTER_MAXIMUM_LENGTH'] !== null) {
+                $column->characterLength = (object)['value' => (int)$row['CHARACTER_MAXIMUM_LENGTH'],
+                    'unit' => 'CHARACTERS'];
+            }
+            if (
+                $row['DATA_TYPE'] === 'decimal' && $row['NUMERIC_PRECISION'] !== null
+                && $row['NUMERIC_SCALE'] !== null
+            ) {
+                $column->decimalGeometry = (object)['precision' => (int)$row['NUMERIC_PRECISION'],
+                    'scale' => (int)$row['NUMERIC_SCALE']];
+            }
+            $columns[] = $column;
+        }
+        $primary = [];
+        $foreign = [];
+        foreach ($keys as $key) {
+            if ($key['CONSTRAINT_NAME'] === 'PRIMARY') {
+                $primary[] = $key['COLUMN_NAME'];
+            }
+            if ($key['REFERENCED_TABLE_NAME'] !== null) {
+                $name = $key['CONSTRAINT_NAME'];
+                $foreign[$name] ??= (object)['name' => $name,'columns' => [], 'target' => (object)[
+                    'schema' => $key['REFERENCED_TABLE_SCHEMA'],'table' => $key['REFERENCED_TABLE_NAME'],
+                        'columns' => []]];
+                $foreign[$name]->columns[] = $key['COLUMN_NAME'];
+                $foreign[$name]->target->columns[] = $key['REFERENCED_COLUMN_NAME'];
+            }
+        }
+        foreach ($constraints as $constraint) {
+            if (
+                $constraint['CONSTRAINT_TYPE'] === 'FOREIGN KEY'
+                && !isset($foreign[$constraint['CONSTRAINT_NAME']])
+            ) {
+                throw new ObservationException();
+            }
+            if ($constraint['CONSTRAINT_TYPE'] === 'PRIMARY KEY' && !$primary) {
+                throw new ObservationException();
+            }
+        }
+        ksort($foreign, SORT_STRING);
+        $rows = $discovery['indexes'];
+        $indexes = [];
+        $complete = true;
+        foreach ($rows as $row) {
+            if (
+                $row['COLUMN_NAME'] === null || $row['SUB_PART'] !== null
+                || !in_array($row['INDEX_TYPE'], ['BTREE','HASH'], true)
+            ) {
+                $complete = false;
+            }
+            $name = $row['INDEX_NAME'];
+            $indexes[$name] ??= (object)['name' => $name,'columns' => [],'unique' => $row['NON_UNIQUE'] === '0'];
+            $indexes[$name]->columns[] = $row['COLUMN_NAME'];
+        }
+        ksort($indexes, SORT_STRING);
+        $result = (object)['apiVersion' => 'arp.physical/v1','id' => $this->physicalId,'kind' => 'table',
+            'source' => (object)$discovery['source'],
+            'columns' => $columns,'primaryKey' => $primary,'foreignKeys' => array_values($foreign)];
+        if ($complete) {
+            $result->indexes = array_values($indexes);
+        }
+        return $result;
     }
 
     private function rows(PDO $connection, string $sql, ?array $parameters = null): array
