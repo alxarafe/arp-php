@@ -95,7 +95,8 @@ abstract readonly class MySqlObservationProviderBase implements PhysicalObservat
             // Keep table metadata authority explicit, independently of wildcard expansion and invisible columns.
             $tableSql = self::quote($this->schema) . '.' . self::quote($this->table);
             $this->rows($connection, 'SHOW CREATE TABLE ' . $tableSql, []);
-            $rows = $this->rows($connection, 'SELECT TABLE_TYPE, TABLE_SCHEMA, TABLE_NAME FROM information_schema.TABLES
+            $rows = $this->rows($connection, 'SELECT TABLE_TYPE, TABLE_SCHEMA, TABLE_NAME,
+                ENGINE, ROW_FORMAT, TABLE_COLLATION, TABLE_COMMENT, CREATE_OPTIONS FROM information_schema.TABLES
                 WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?');
             if (count($rows) !== 1 || $rows[0]['TABLE_TYPE'] !== 'BASE TABLE') {
                 throw new ObservationException();
@@ -120,12 +121,14 @@ abstract readonly class MySqlObservationProviderBase implements PhysicalObservat
                     throw new ObservationException();
                 }
             }
+            $tableRow = $rows[0];
             $observedSchema = $rows[0]['TABLE_SCHEMA'];
             $observedName = $rows[0]['TABLE_NAME'];
             $rows = $this->rows($connection, 'SELECT COLUMN_NAME, COLUMN_TYPE, DATA_TYPE, IS_NULLABLE,
                 ORDINAL_POSITION, EXTRA, ' . ($this->mariaDb() ? 'IS_GENERATED'
                     : "CASE WHEN GENERATION_EXPRESSION <> '' THEN 'ALWAYS' ELSE 'NEVER' END AS IS_GENERATED") . ',
-                CHARACTER_MAXIMUM_LENGTH, NUMERIC_PRECISION, NUMERIC_SCALE
+                CHARACTER_MAXIMUM_LENGTH, CHARACTER_OCTET_LENGTH, CHARACTER_SET_NAME, COLLATION_NAME,
+                NUMERIC_PRECISION, NUMERIC_SCALE, DATETIME_PRECISION, COLUMN_COMMENT, COLUMN_KEY
                 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION');
             if (!$rows || count($rows) > 2048) {
                 throw new ObservationException();
@@ -148,6 +151,7 @@ abstract readonly class MySqlObservationProviderBase implements PhysicalObservat
                     'name' => $observedName,
                     'engineVersion' => $version,
                 ],
+                'table' => $tableRow,
                 'columns' => $columnRows,
                 'constraints' => $constraints,
                 'keys' => $keys,

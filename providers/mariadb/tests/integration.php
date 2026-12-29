@@ -293,6 +293,36 @@ $admin->exec('CREATE TABLE `Odd.Table`(id INT)');
 check(count($observer('Odd.Table')->observe()->columns) === 1, 'literal physical identifier');
 $additional[] = 'literal-physical-identifiers';
 $comparePhysical('literal', 'Odd.Table');
+$admin->exec(
+    "CREATE TABLE informative_test(label VARCHAR(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin "
+    . "COMMENT 'Label', stamp DATETIME(3), amount DECIMAL(12,2)) "
+    . "ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='Informative'"
+);
+$informative = new MariaDbObservationProvider($connect, 'primary', $physicalId, 'arpcds', 'informative_test');
+$information = $informative->discover();
+$tableFacts = $information['table'];
+same($tableFacts['TABLE_NAME'], 'informative_test', 'informative table name');
+same($tableFacts['TABLE_TYPE'], 'BASE TABLE', 'informative table type');
+same($tableFacts['ENGINE'], 'InnoDB', 'storage engine');
+same(strtolower($tableFacts['ROW_FORMAT']), 'dynamic', 'row format');
+same($tableFacts['TABLE_COLLATION'], 'utf8mb4_bin', 'table collation');
+same($tableFacts['TABLE_COMMENT'], 'Informative', 'table comment');
+check(array_key_exists('CREATE_OPTIONS', $tableFacts), 'native create options retained');
+[$labelFacts,$stampFacts,$amountFacts] = $information['columns'];
+same($labelFacts['CHARACTER_SET_NAME'], 'utf8mb4', 'column character set');
+same($labelFacts['COLLATION_NAME'], 'utf8mb4_bin', 'column collation');
+same($labelFacts['CHARACTER_MAXIMUM_LENGTH'], '12', 'character length');
+same($labelFacts['CHARACTER_OCTET_LENGTH'], '48', 'octet length');
+same($labelFacts['COLUMN_COMMENT'], 'Label', 'column comment');
+same($stampFacts['DATETIME_PRECISION'], '3', 'temporal precision');
+same($stampFacts['CHARACTER_SET_NAME'], null, 'non-character column character set');
+same($amountFacts['NUMERIC_PRECISION'], '12', 'numeric precision');
+same($amountFacts['NUMERIC_SCALE'], '2', 'numeric scale');
+same($amountFacts['DATETIME_PRECISION'], null, 'non-temporal column precision');
+same($amountFacts['COLUMN_KEY'], '', 'native empty column key');
+same($informative->physicalFromDiscovery($information), $informative->observe(), 'informative equivalence');
+$additional[] = 'informative-table-column-properties';
+echo 'PASS informative table and column properties' . PHP_EOL;
 $admin->exec("CREATE USER 'limited'@'%' IDENTIFIED BY '" . $password . "'");
 $admin->exec("GRANT SELECT(id) ON arpcds.items TO 'limited'@'%'");
 $limited = new PDO($dsn, 'limited', $password, $options);
