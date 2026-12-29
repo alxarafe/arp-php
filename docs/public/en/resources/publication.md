@@ -23,3 +23,22 @@ never grants physical access or permissions. Do not accept client-supplied conne
 The [read](../../../../listget-contract.ref) and [write](../../../../write-contract.ref) revisions identify the
 applicable external contracts. Provider capabilities differ; consult [acceptance evidence](../../../conformance.md)
 for the tested scope. The [HTTP guide](../api/crud-http.md) shows how to consume the local demonstration.
+
+## PHP host field expectations
+
+When composing publications from trusted application configuration, a PHP host can optionally assert the exact
+field membership of selected public targets:
+
+```php
+$targets = \Alxarafe\Arp\Dictionary\Configuration\Publications::resolve(
+    $publicationDocument,
+    $resolvedProjections,
+    ['demo.items' => ['id', 'code', 'rating']],
+);
+```
+
+The third argument maps public target identifiers to lists of expected field names. Order is irrelevant;
+missing, additional, duplicate or invalid field names fail with `PUBLICATION_FIELDS_MISMATCH`. Expectations for
+unpublished targets fail with `PUBLICATION_UNRESOLVED`. Targets without expectations retain the existing behavior.
+The returned fields retain projection order. This is a PHP host assertion, not an extension of the publication
+schema, a field filter or an authorization policy. Supply projections from a valid resolved snapshot.
