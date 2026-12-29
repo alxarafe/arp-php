@@ -42,3 +42,15 @@ missing, additional, duplicate or invalid field names fail with `PUBLICATION_FIE
 unpublished targets fail with `PUBLICATION_UNRESOLVED`. Targets without expectations retain the existing behavior.
 The returned fields retain projection order. This is a PHP host assertion, not an extension of the publication
 schema, a field filter or an authorization policy. Supply projections from a valid resolved snapshot.
+
+## Explicit observed catalog composition
+
+Hosts that select their own metadata sources can use
+`Alxarafe\Arp\Cds\Physical\PhysicalCatalog::fromSources($dictionary, $sources, $providers, $writeOperations)`.
+The sources map contains `logical` and `projections` maps of trusted handles to `Source` objects.
+Physical definitions come exclusively from the registered observation providers. The combined source and provider
+count is limited to 256. The factory returns a `PhysicalCatalog` or an invalid `ReadResult` for intake failures.
+No observation occurs during construction. Schema and semantic resolution occur when the catalog is resolved.
+The existing constructor remains available for decoded definitions. `ReadResolver::prepareSources()` shares
+raw source intake with `resolveSources()` and returns a decoded bundle or an invalid `ReadResult`.
+Hosts retain responsibility for selecting sources and providers, and for handling intake failures.

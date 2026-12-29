@@ -83,6 +83,13 @@ final class ReadResolver
     /** @param array<string,array<string,Source>> $sources Explicit trusted handles, not discovery. */
     public function resolveSources(array $sources, Catalog $dictionary): ReadResult
     {
+        $prepared = $this->prepareSources($sources);
+        return $prepared instanceof ReadResult ? $prepared : $this->resolve($prepared, $dictionary);
+    }
+
+    /** @param array<string,array<string,Source>> $sources Explicit trusted handles. */
+    public function prepareSources(array $sources): \stdClass|ReadResult
+    {
         if (array_sum(array_map('count', $sources)) > 256) {
             return ReadResult::failure('LIMIT', '/');
         }
@@ -104,7 +111,7 @@ final class ReadResolver
                 $bundle->$kind->$handle = $parsed['document'];
             }
         }
-        return $this->resolve($bundle, $dictionary);
+        return $bundle;
     }
 
     public function resolve(object $bundle, Catalog $dictionary): ReadResult

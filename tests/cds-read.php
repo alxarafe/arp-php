@@ -203,3 +203,80 @@ foreach ([64,65] as $size) {
     }
 }
 echo "PASS projection chain boundary (64/65)\n";
+
+// Explicit source composition must retain lazy observation and the existing resolution profile.
+$provider = new class ($doc) implements \Alxarafe\Arp\Cds\Physical\PhysicalObservationProvider {
+    public int $calls = 0;
+    public bool $fail = false;
+    public function __construct(private readonly object $document)
+    {
+    }
+    public function providerId(): string
+    {
+        return 'host/test';
+    }
+    public function observe(): object
+    {
+        ++$this->calls;
+        if ($this->fail) {
+            throw new \Alxarafe\Arp\Cds\Physical\ObservationException();
+        }
+        return $this->document;
+    }
+};
+$logical = (object)['apiVersion' => 'arp.logical/v1','id' => 'logical.table','physical' => 'storage.table'];
+$sources = ['logical' => ['logical/source' => new Source('host', 'ignored', 'json', json_encode($logical))]];
+$providers = ['observed' => $provider];
+foreach ([false,true] as $write) {
+    $catalog = \Alxarafe\Arp\Cds\Physical\PhysicalCatalog::fromSources($dictionary, $sources, $providers, $write);
+    $before = $provider->calls;
+    $expected = new \Alxarafe\Arp\Cds\Physical\PhysicalCatalog($dictionary, (object)[
+        'physical' => new stdClass(),'logical' => (object)['logical/source' => $logical],
+        'projections' => new stdClass()], $providers, $write);
+    if (!$catalog instanceof \Alxarafe\Arp\Cds\Physical\PhysicalCatalog || $provider->calls !== $before) {
+        throw new RuntimeException('Composition must be lazy');
+    }
+    $result = $catalog->resolve();
+    same($result->projection(), $expected->resolve()->projection(), 'composition equivalence');
+    if (!$result->valid || $catalog->resolve() !== $result || $provider->calls !== $before + 2) {
+        throw new RuntimeException('Composition publication');
+    }
+    $generation = $catalog->generation();
+    $catalog->invalidate();
+    if ($catalog->current() !== null || $catalog->generation() <= $generation) {
+        throw new RuntimeException('Composition invalidation');
+    }
+    $provider->fail = true;
+    same(
+        $catalog->resolve()->projection(),
+        ReadResult::failure('OBSERVATION_FAILED', '/providers/host~1test', 'execution-failure')->projection(),
+        'composition observation failure'
+    );
+    $provider->fail = false;
+}
+$before = $provider->calls;
+foreach (['{','[]','null'] as $invalid) {
+    $bad = ['logical' => ['a/b' => new Source('host', 'ignored', 'json', $invalid)]];
+    $result = \Alxarafe\Arp\Cds\Physical\PhysicalCatalog::fromSources($dictionary, $bad, $providers);
+    same($result->projection(), ReadResult::failure('SOURCE_INVALID', '/sources/a~1b')->projection(), 'intake');
+}
+$result = \Alxarafe\Arp\Cds\Physical\PhysicalCatalog::fromSources(
+    $dictionary,
+    ['logical' => array_fill(0, 256, $sources['logical']['logical/source'])],
+    $providers
+);
+same($result->projection(), ReadResult::failure('LIMIT', '/')->projection(), 'combined budget');
+$result = \Alxarafe\Arp\Cds\Physical\PhysicalCatalog::fromSources($dictionary, [], array_fill(0, 257, $provider));
+same($result->projection(), ReadResult::failure('LIMIT', '/')->projection(), 'provider budget');
+if ($provider->calls !== $before) {
+    throw new RuntimeException('Intake failure must not observe');
+}
+$duplicate = $sources;
+$duplicate['logical']['second'] = $sources['logical']['logical/source'];
+$catalog = \Alxarafe\Arp\Cds\Physical\PhysicalCatalog::fromSources($dictionary, $duplicate, $providers);
+same(
+    $catalog->resolve()->projection(),
+    ReadResult::failure('DUPLICATE_ID', '/logical/second')->projection(),
+    'duplicate'
+);
+echo "PASS explicit observed catalog composition\n";

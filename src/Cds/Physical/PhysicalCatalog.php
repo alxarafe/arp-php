@@ -37,6 +37,37 @@ final class PhysicalCatalog implements \Alxarafe\Arp\Dictionary\Cds\ReadCatalog
         $this->resolver = new ReadResolver($writeOperations);
     }
 
+    /**
+     * Compose explicitly selected logical and projection sources with observed physical providers.
+     * Intake failures are returned before any observation; semantic resolution remains lazy.
+     * @param array<string,array<string,\Alxarafe\Arp\Dictionary\Source>> $sources
+     */
+    public static function fromSources(
+        Catalog $dictionary,
+        array $sources,
+        array $providers,
+        bool $writeOperations = false
+    ): self|ReadResult {
+        if (array_diff(array_keys($sources), ['logical','projections'])) {
+            throw new \InvalidArgumentException('Expected logical and projection sources');
+        }
+        if (count($providers) > 256 || array_sum(array_map('count', $sources)) + count($providers) > 256) {
+            return ReadResult::failure('LIMIT', '/');
+        }
+        $prepared = (new ReadResolver($writeOperations))->prepareSources($sources);
+        if ($prepared instanceof ReadResult) {
+            return $prepared;
+        }
+        foreach (['logical','projections'] as $kind) {
+            foreach ($prepared->$kind as $handle => $document) {
+                if (!$document instanceof \stdClass) {
+                    return ReadResult::failure('SOURCE_INVALID', ReadResolver::pointer('sources', (string)$handle));
+                }
+            }
+        }
+        return new self($dictionary, $prepared, $providers, $writeOperations);
+    }
+
     private ?string $blocked = null;
     public function invalidate(): void
     {
