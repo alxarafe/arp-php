@@ -106,6 +106,38 @@ $observer = static fn($name) => new CountingProvider(new MariaDbObservationProvi
     'arpcds',
     $name
 ));
+$comparePhysical = static function (string $label, string $table) use ($connect, $physicalId): void {
+    $provider = new MariaDbObservationProvider($connect, 'primary', $physicalId, 'arpcds', $table);
+    $document = $provider->observe();
+    $key = new \Alxarafe\Arp\Cds\Physical\PhysicalStoreKey(
+        'integration',
+        'primary',
+        'primary',
+        $physicalId,
+        'mariadb',
+        'arpcds',
+        $table
+    );
+    $yaml = \Alxarafe\Arp\Cds\Physical\PhysicalYaml::encode($document, $key);
+    if (method_exists($provider, 'discover')) {
+        $snapshot = $provider->discover();
+        $offlineProvider = new MariaDbObservationProvider(
+            static fn() => throw new RuntimeException('Unexpected connection'),
+            'primary',
+            $physicalId,
+            'arpcds',
+            $table
+        );
+        $transformed = $offlineProvider->physicalFromDiscovery($snapshot);
+        same($document, $transformed, $label . ' semantic equivalence');
+        check(
+            $yaml === \Alxarafe\Arp\Cds\Physical\PhysicalYaml::encode($transformed, $key),
+            $label . ' YAML equivalence'
+        );
+    }
+    echo 'PHYSICAL_EQUIVALENCE: ' . $label . ' ' . base64_encode($yaml) . PHP_EOL;
+};
+$comparePhysical('items', 'items');
 $new = static fn($p) => new PhysicalCatalog($dictionary, $definitions, ['storage' => $p]);
 $provider = $observer('items');
 $catalog = $new($provider);
@@ -215,9 +247,11 @@ same($keys->foreignKeys[0]->columns, ['a','b'], 'composite FK local order');
 same($keys->foreignKeys[0]->target->columns, ['a','b'], 'composite FK remote order');
 check(in_array('ix_note', array_map(static fn($i) => $i->name, $keys->indexes), true), 'real index');
 $additional[] = 'composite-keys-indexes-foreign-keys';
+$comparePhysical('composite', 'keys_table');
 $admin->exec('CREATE INDEX ix_prefix ON keys_table(note(3))');
 check(!isset($observer('keys_table')->observe()->indexes), 'unknown index description is absent, not empty');
 $additional[] = 'unrepresentable-index-presence';
+$comparePhysical('prefix-index', 'keys_table');
 $admin->exec('CREATE TABLE types_test(wide BIGINT UNSIGNED, tiny TINYINT(1), amount DECIMAL(20,4),
     generated INT AS (1) STORED, ident INT PRIMARY KEY AUTO_INCREMENT)');
 $types = $observer('types_test')->observe();
@@ -228,6 +262,7 @@ same($types->columns[2]->scalarType, 'DECIMAL', 'decimal scalar codec fact; edit
 same($types->columns[2]->decimalGeometry, (object)['precision' => 20,'scale' => 4], 'observed geometry');
 check($types->columns[3]->generated && $types->columns[4]->identity, 'generated/identity flags');
 $additional[] = 'unsigned-int64-no-false-boolean-decimal-generated-identity';
+$comparePhysical('types', 'types_test');
 $admin->exec('CREATE TABLE checked(value SMALLINT CHECK(value > 0))');
 $checked = $observer('checked')->observe();
 check(!isset($checked->columns[0]->scalarType) && !isset($checked->columns[0]->nullable), 'CHECK domain unknown');
@@ -241,6 +276,7 @@ same(
     'CHECK cannot produce a false proof'
 );
 $additional[] = 'native-check-no-false-compatibility';
+$comparePhysical('check', 'checked');
 $discoveryProvider = new MariaDbObservationProvider($connect, 'primary', $physicalId, 'arpcds', 'checked');
 $snapshot = $discoveryProvider->discover();
 same($snapshot['columns'][0]['DATA_TYPE'], 'smallint', 'discovery retains native type');
@@ -256,6 +292,7 @@ try {
 $admin->exec('CREATE TABLE `Odd.Table`(id INT)');
 check(count($observer('Odd.Table')->observe()->columns) === 1, 'literal physical identifier');
 $additional[] = 'literal-physical-identifiers';
+$comparePhysical('literal', 'Odd.Table');
 $admin->exec("CREATE USER 'limited'@'%' IDENTIFIED BY '" . $password . "'");
 $admin->exec("GRANT SELECT(id) ON arpcds.items TO 'limited'@'%'");
 $limited = new PDO($dsn, 'limited', $password, $options);
