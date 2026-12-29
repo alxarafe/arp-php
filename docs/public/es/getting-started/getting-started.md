@@ -7,7 +7,7 @@ para aplicaciones empresariales. Es una biblioteca, no un ERP completo ni un fra
 
 ## Instalación desde el código fuente
 
-Utiliza PHP 8.6 o posterior y Composer. Desde la raíz del repositorio:
+Utiliza PHP 8.5 o posterior y Composer. Solo se necesitan los controladores del proveedor seleccionado. Desde la raíz del repositorio:
 
 ```sh
 composer install

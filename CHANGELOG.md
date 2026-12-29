@@ -16,7 +16,8 @@ package. Contract versions and historical acceptance results are recorded separa
 
 ### Changed
 
-- Development targets PHP 8.6 and Symfony YAML 8.2.
+- Development targets PHP 8.5 (minimum); core and MariaDB checks also pass on PHP 8.6.
+  Symfony YAML remains at 8.2. Other SQL providers are qualified separately.
 - Contract revisions are pinned independently by the repository reference files.
 - Documentation follows the Alxarafe governance standard; earlier descriptions are retained as historical evidence.
 

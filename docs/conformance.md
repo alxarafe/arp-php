@@ -266,7 +266,33 @@ The contract copy was made self-contained after Git alternates were unavailable 
 No functional incompatibility was found. No browser, Java/.NET, other database engines or full contract-side suite ran.
 Connection/discovery execution remains pending META-002B work; this increment adopts paths only.
 
-## PHP runtime support policy (2026-12-05)
+## PHP runtime support policy
+
+PHP 8.5 is the minimum supported version (`composer.json`: `>=8.5`) and the primary development runtime.
+Later versions are permitted by Composer but are not automatically qualified. MariaDB is the reference provider;
+other SQL providers and their native drivers are optional and qualified independently. Docker is a test tool,
+not a library installation requirement.
+
+### Compatibility evidence — 2026-12-29
+
+Contract pins: `e096085177d59b02a997e8a9528dc784cd2af823` (read, write and LIST/GET).
+
+| Check | PHP 8.5.14 NTS | PHP 8.6.1 ZTS |
+| --- | --- | --- |
+| Clean Composer install, validation and platform requirements | PASS | PASS |
+| PSR-12 (101 files) and `composer test` | PASS | PASS |
+| MariaDB 12.3.3 CRUD, integer and CSV seed checks | PASS | PASS |
+| MariaDB physical discovery, YAML persistence and LIST/GET | PASS | PASS |
+| MySQL, PostgreSQL and SQL Server | Not rerun | Not rerun |
+
+Both runs used independent source copies, locked dependencies and the existing provider runners.
+Physical metadata recovery preserved the same YAML without new observations. The generic suite excludes
+SQL-only vectors. The additional SQL image build encountered missing PECL on PHP 8.6; SQL Server driver
+compilation was not reached. No new compatibility claim is made for other providers. Historical evidence
+below remains valid for its original scope. HTTP demonstration and structural checks were not rerun
+in this qualification.
+
+## Historical PHP runtime support policy (2026-12-05, superseded)
 
 The **supported minimum PHP version is 8.6** (`composer.json`: `>=8.6`); there is no upper-version constraint.
 PHP 8.5 and earlier are **not supported**, even though the earlier PHP 8.4.26 and 8.5.11 execution results remain

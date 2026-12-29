@@ -7,12 +7,14 @@ from declarative definitions of data, resources and operations. It helps develop
 CRUD (create, read, update and delete) infrastructure instead of implementing it separately for every resource.
 
 The library is independent of web frameworks and user interface technologies. It supports scalar dictionaries,
-logical resource metadata, physical database introspection, declarative publication and a generic CRUD HTTP profile.
+logical resource metadata, physical metadata generation from existing databases, declarative publication and a generic CRUD HTTP profile.
 The MariaDB demonstration exposes two resources through the same API. Provider capabilities differ.
 
 ## Requirements and installation
 
-PHP 8.6 or later and Composer are required for native use. Development targets PHP 8.6.
+PHP 8.5 or later and Composer are required for native use. Development targets PHP 8.5.
+The core and MariaDB have been verified with PHP 8.5.14 and 8.6.1. Database drivers are required only for the
+selected provider; Docker is optional. See [compatibility evidence](docs/conformance.md#php-runtime-support-policy).
 The direct runtime dependency is `symfony/yaml` 8.2, not the Symfony framework.
 For a source checkout, run `composer install` in its root. See the [integration application](https://github.com/alxarafe/arp-php-test)
 for an example of Composer consumption.
