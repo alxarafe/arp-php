@@ -128,7 +128,8 @@ abstract readonly class MySqlObservationProviderBase implements PhysicalObservat
                 ORDINAL_POSITION, EXTRA, ' . ($this->mariaDb() ? 'IS_GENERATED'
                     : "CASE WHEN GENERATION_EXPRESSION <> '' THEN 'ALWAYS' ELSE 'NEVER' END AS IS_GENERATED") . ',
                 CHARACTER_MAXIMUM_LENGTH, CHARACTER_OCTET_LENGTH, CHARACTER_SET_NAME, COLLATION_NAME,
-                NUMERIC_PRECISION, NUMERIC_SCALE, DATETIME_PRECISION, COLUMN_COMMENT, COLUMN_KEY
+                NUMERIC_PRECISION, NUMERIC_SCALE, DATETIME_PRECISION, COLUMN_COMMENT, COLUMN_KEY,
+                COLUMN_DEFAULT, GENERATION_EXPRESSION
                 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION');
             if (!$rows || count($rows) > 2048) {
                 throw new ObservationException();

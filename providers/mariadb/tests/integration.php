@@ -323,6 +323,39 @@ same($amountFacts['COLUMN_KEY'], '', 'native empty column key');
 same($informative->physicalFromDiscovery($information), $informative->observe(), 'informative equivalence');
 $additional[] = 'informative-table-column-properties';
 echo 'PASS informative table and column properties' . PHP_EOL;
+$admin->exec(
+    "CREATE TABLE defaults_test(required_value INT NOT NULL, implicit_null INT, explicit_null INT DEFAULT NULL, "
+    . "number_value INT DEFAULT 42, text_value VARCHAR(20) DEFAULT 'NULL', "
+    . "empty_value VARCHAR(20) DEFAULT '', expression_value INT DEFAULT (2 + 3), "
+    . "stamp TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3), "
+    . "virtual_value INT AS (number_value + 1) VIRTUAL, stored_value INT AS (number_value + 2) STORED)"
+);
+$defaults = new MariaDbObservationProvider($connect, 'primary', $physicalId, 'arpcds', 'defaults_test');
+$defaultSnapshot = $defaults->discover();
+$nativeDefaults = $admin->query("SELECT COLUMN_NAME, COLUMN_DEFAULT, GENERATION_EXPRESSION, EXTRA, IS_GENERATED
+    FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='arpcds' AND TABLE_NAME='defaults_test'
+    ORDER BY ORDINAL_POSITION")->fetchAll(PDO::FETCH_ASSOC);
+same(count($defaultSnapshot['columns']), 10, 'all default and generated columns retained');
+foreach ($defaultSnapshot['columns'] as $index => $facts) {
+    foreach ($nativeDefaults[$index] as $attribute => $value) {
+        check(array_key_exists($attribute, $facts), 'native default attribute present: ' . $attribute);
+        same($facts[$attribute], $value, 'native default attribute: ' . $attribute);
+    }
+}
+$defaultFacts = array_column($defaultSnapshot['columns'], null, 'COLUMN_NAME');
+same($defaultFacts['required_value']['COLUMN_DEFAULT'], null, 'required column without default');
+same($defaultFacts['number_value']['COLUMN_DEFAULT'], '42', 'numeric default');
+same($defaultFacts['text_value']['COLUMN_DEFAULT'], "'NULL'", 'literal NULL is not SQL NULL');
+same($defaultFacts['empty_value']['COLUMN_DEFAULT'], "''", 'empty string default');
+check(str_contains(strtolower($defaultFacts['stamp']['EXTRA']), 'on update'), 'automatic update retained');
+foreach (['virtual_value' => 'virtual', 'stored_value' => 'stored'] as $name => $kind) {
+    same($defaultFacts[$name]['IS_GENERATED'], 'ALWAYS', 'generated column flag');
+    check(str_contains(strtolower($defaultFacts[$name]['EXTRA']), $kind), 'native generation kind');
+    check($defaultFacts[$name]['GENERATION_EXPRESSION'] !== '', 'generation expression retained');
+}
+same($defaults->physicalFromDiscovery($defaultSnapshot), $defaults->observe(), 'defaults physical equivalence');
+$additional[] = 'informative-defaults-generation';
+echo 'PASS informative defaults and generation' . PHP_EOL;
 $admin->exec("CREATE USER 'limited'@'%' IDENTIFIED BY '" . $password . "'");
 $admin->exec("GRANT SELECT(id) ON arpcds.items TO 'limited'@'%'");
 $limited = new PDO($dsn, 'limited', $password, $options);
