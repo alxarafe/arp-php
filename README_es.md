@@ -8,12 +8,14 @@ los metadatos y la infraestructura CRUD (creación, lectura, actualización y el
 separado para cada recurso.
 
 La biblioteca es independiente de frameworks web y tecnologías de interfaz de usuario. Admite diccionarios escalares,
-metadatos lógicos de recursos, introspección física de bases de datos, publicación declarativa y un perfil HTTP CRUD
+metadatos lógicos de recursos, generación de metadatos físicos desde bases de datos existentes, publicación declarativa y un perfil HTTP CRUD
 genérico. La demostración MariaDB expone dos recursos mediante la misma API. Las capacidades varían según el proveedor.
 
 ## Requisitos e instalación
 
-Para el uso nativo se requiere PHP 8.6 o posterior y Composer. El desarrollo utiliza PHP 8.6.
+Para el uso nativo se requiere PHP 8.5 o posterior y Composer. El desarrollo utiliza PHP 8.5.
+El núcleo y MariaDB se han verificado con PHP 8.5.14 y 8.6.1. Solo se requieren los controladores del proveedor
+seleccionado; Docker es opcional. Consulta las [evidencias de compatibilidad (English)](docs/conformance.md#php-runtime-support-policy).
 La dependencia directa de ejecución es `symfony/yaml` 8.2, no el framework Symfony.
 Para instalar las dependencias de una copia del repositorio, ejecuta `composer install` en su raíz. Consulta la
 [aplicación de integración](https://github.com/alxarafe/arp-php-test) como ejemplo de consumo mediante Composer.

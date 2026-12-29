@@ -1,4 +1,5 @@
-FROM arp-cds-read-003-php-test:local
+ARG PHP_TEST_IMAGE=arp-php-test:php85-local
+FROM ${PHP_TEST_IMAGE}
 RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev unixodbc-dev \
     && docker-php-ext-install pdo_pgsql
 RUN curl -fsSL https://packages.microsoft.com/config/debian/12/packages-microsoft-prod.deb -o /tmp/ms.deb \

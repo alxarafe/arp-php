@@ -7,7 +7,7 @@ It is a library, not a complete ERP or a web framework.
 
 ## Install from source
 
-Use PHP 8.6 or later and Composer. From the repository root:
+Use PHP 8.5 or later and Composer. Database drivers are needed only for the selected provider. From the repository root:
 
 ```sh
 composer install

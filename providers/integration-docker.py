@@ -11,8 +11,9 @@ import subprocess
 import tempfile
 import time
 
+from php_test_image import add_php_arguments, verify_php_image
+
 STACK = 'php'
-REF = '4e15c64c3e0cee881003d8bf6f41e09aafff415b'
 IMAGES = {'postgresql': 'postgres@sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81',
           'mariadb': 'mariadb@sha256:4ebbcf100a3ba320766dfa0e1af008df12261301db6ef72798c7650f70794aed'}
 
@@ -37,19 +38,20 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--contract', type=Path, required=True, help='Clean exact contract checkout')
     p.add_argument('--output', type=Path, required=True, help='Reports outside the source repository')
-    p.add_argument('--php-image', default='arp-cds-read-003-php-test:local')
+    add_php_arguments(p)
     options = p.parse_args()
     # This script lives under providers/ in every runtime repository.
     source = Path(__file__).resolve().parents[1]
+    ref = (source / 'contract.ref').read_text().strip()
     contract = options.contract.resolve()
-    assert run('git', '-C', str(contract), 'rev-parse', 'HEAD').stdout.strip() == REF, 'Wrong contract revision'
+    assert run('git', '-C', str(contract), 'rev-parse', 'HEAD').stdout.strip() == ref, 'Wrong contract revision'
     assert not run('git', '-C', str(contract), 'status', '--porcelain').stdout.strip(), 'Dirty contract'
-    assert (source / 'contract.ref').read_text().strip() == REF, 'Wrong runtime pin'
     output = options.output.resolve()
     assert not output.is_relative_to(source), 'Reports must be outside source tree'
     output.mkdir(parents=True, exist_ok=True)
     logical_sources = sorted((contract / 'examples/demo/metadata').rglob('*.yaml'))
     logical_hashes = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in logical_sources}
+    php_evidence = verify_php_image(options.php_image, options.php_version)
     before = inventory()
     preexisting_volumes = set(docker('volume', 'ls', '-q').split())
     token = secrets.token_hex(8)
@@ -59,7 +61,7 @@ def main():
     network = None
     volume = None
     engine = 'mariadb' if STACK == 'php' else 'postgresql'
-    report = {'stack': STACK, 'contractSha': REF, 'databaseImage': IMAGES[engine], 'completed': False}
+    report = {'stack': STACK, 'contractSha': ref, 'databaseImage': IMAGES[engine], 'completed': False, **php_evidence}
     try:
         network = docker('network', 'create', '--label', label, 'arp-cds-003-' + token)
         environment = (['POSTGRES_DB=arpcds', 'POSTGRES_USER=arpcds', 'POSTGRES_PASSWORD=' + password]
@@ -120,7 +122,7 @@ def main():
                 seed = maven + 'test'
                 recover = maven + '-Dtest=PersistenceIntegrationTest test'
             else:
-                image = options.php_image
+                image = php_evidence['phpImageId']
                 prepare = 'composer install --no-interaction --prefer-dist --no-plugins --no-scripts && '
                 seed = (prepare + 'composer validate --no-check-publish && composer test && '
                         'php providers/mariadb/tests/integration.php && '

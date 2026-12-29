@@ -8,6 +8,8 @@ import secrets
 import subprocess
 import time
 
+from php_test_image import add_php_arguments, verify_php_image
+
 
 def run(*args, check=True):
     return subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=check)
@@ -21,7 +23,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--contract', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--php-image', default='arp-cds-read-003-php-test:local')
+    add_php_arguments(parser)
     args = parser.parse_args()
     source = Path(__file__).resolve().parents[1]
     contract = args.contract.resolve()
@@ -32,16 +34,16 @@ def main():
     assert not output.is_relative_to(source) and not source.is_relative_to(output), 'Reports must be outside source'
     output.mkdir(parents=True, exist_ok=True)
     assert not (output / 'crud-mariadb-report.json').exists(), 'Use a new report directory'
+    php_evidence = verify_php_image(args.php_image, args.php_version)
     token = secrets.token_hex(12)
     password = secrets.token_hex(24)
     label = 'arp.crud.run'
     owned = []
     network = None
     before = set(docker('ps', '-aq').split())
-    report = {'completed': False, 'contract': expected, 'phpImage': args.php_image}
+    report = {'completed': False, 'contract': expected, **php_evidence}
     try:
         report['mariadbImage'] = json.loads(docker('image', 'inspect', 'mariadb:12.3'))[0]['Id']
-        report['phpImageId'] = json.loads(docker('image', 'inspect', args.php_image))[0]['Id']
         network = docker('network', 'create', '--label', label + '=' + token, 'arp-crud-' + token)
         database = docker('create', '--label', label + '=' + token, '--network', network, '--network-alias', 'db',
                           '-e', 'MARIADB_DATABASE=arpcds', '-e', 'MARIADB_ROOT_PASSWORD=' + password, 'mariadb:12.3')
@@ -69,7 +71,7 @@ def main():
                                '-e', 'ARP_CRUD_RUN_TOKEN=' + token,
                                '-e', 'ARP_WRITE_REPORT=/reports/crud-mariadb-report.json',
                                '-e', 'ARP_INTEGER_REPORT=/reports/integer-mariadb-report.json',
-                               '-w', '/app', args.php_image, 'php', script)
+                               '-w', '/app', php_evidence['phpImageId'], 'php', script)
             owned.append(container)
             result = run('docker', 'start', '-a', container, check=False)
             (output / (phase + '.log')).write_text(result.stdout.replace(password, '[redacted]'))

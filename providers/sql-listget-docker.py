@@ -8,6 +8,8 @@ import secrets
 import subprocess
 import time
 
+from php_test_image import add_php_arguments, verify_php_image
+
 
 def run(*args, check=True):
     return subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=check)
@@ -22,7 +24,7 @@ def main():
     parser.add_argument('--contract', required=True, type=Path)
     parser.add_argument('--listget-contract', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
-    parser.add_argument('--php-image', default='arp-cds-read-003-php-test:local')
+    add_php_arguments(parser)
     args = parser.parse_args()
     source = Path(__file__).resolve().parents[1]
     output = args.output.resolve()
@@ -37,7 +39,7 @@ def main():
         assert not run('git', '-C', str(path), 'status', '--porcelain').stdout.strip(), 'Dirty contract'
         mounts += ['--mount', f'type=bind,src={path},dst={destination},readonly']
     # No builds/downloads; source and contracts are read-only. Composer autoload must already be generated.
-    docker('image', 'inspect', args.php_image)
+    php_evidence = verify_php_image(args.php_image, args.php_version)
     image = 'mariadb:12.3'
     image_id = json.loads(docker('image', 'inspect', image))[0]['Id']
     before = docker('ps', '-aq').split()
@@ -46,7 +48,7 @@ def main():
     label = 'arp.sql.php.001.run'
     owned = []
     network = None
-    report = {'completed': False, 'mariadbImage': image_id, 'phpImage': args.php_image}
+    report = {'completed': False, 'mariadbImage': image_id, **php_evidence}
     try:
         network = docker('network', 'create', '--label', label + '=' + token, 'arp-sql-php-' + token)
         db = docker('create', '--label', label + '=' + token, '--network', network, '--network-alias', 'db',
@@ -77,7 +79,7 @@ def main():
                                '-e', 'ARP_CONTRACT_PATH=/contract', '-e', 'ARP_LISTGET_CONTRACT_PATH=/listget-contract',
                                '-e', 'ARP_DB_PASSWORD=' + password, '-e', 'ARP_CDS_RUN_TOKEN=' + token,
                                '-e', 'ARP_PHYSICAL_STORE=/reports/' + store.name,
-                               '-w', '/app', args.php_image, *command)
+                               '-w', '/app', php_evidence['phpImageId'], *command)
             owned.append(container)
             result = run('docker', 'start', '-a', container, check=False)
             (output / (phase + '.log')).write_text(result.stdout.replace(password, '[redacted]'))
