@@ -155,7 +155,9 @@ abstract readonly class MySqlObservationProviderBase implements PhysicalObservat
                 FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
                 ORDER BY BINARY CONSTRAINT_NAME, ORDINAL_POSITION');
             $indexRows = $this->rows($connection, 'SELECT INDEX_NAME, COLUMN_NAME, NON_UNIQUE, SEQ_IN_INDEX, SUB_PART,
-                INDEX_TYPE FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
+                INDEX_TYPE, COLLATION, NULLABLE, INDEX_COMMENT, COMMENT' . ($this->mariaDb()
+                    ? ', IGNORED' : ', IS_VISIBLE, EXPRESSION') . '
+                FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
                 ORDER BY BINARY INDEX_NAME, SEQ_IN_INDEX');
             $discovery = [
                 'source' => [

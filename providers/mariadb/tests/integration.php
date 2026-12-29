@@ -391,6 +391,33 @@ same($referenceFacts['fk_composite']['REFERENCED_TABLE_NAME'], 'parent', 'compos
 same($constraintProvider->physicalFromDiscovery($constraintSnapshot), $constraintProvider->observe(), 'FK equivalence');
 $additional[] = 'informative-checks-referential-actions';
 echo 'PASS informative checks and referential actions' . PHP_EOL;
+$admin->exec('CREATE TABLE index_facts(id INT PRIMARY KEY, label VARCHAR(40), body TEXT,
+    INDEX ix_order(label(8) DESC, id ASC) COMMENT \'ordered prefix\', FULLTEXT INDEX ix_body(body))');
+$admin->exec('ALTER TABLE index_facts ALTER INDEX ix_order IGNORED');
+$indexProvider = new MariaDbObservationProvider($connect, 'primary', $physicalId, 'arpcds', 'index_facts');
+$indexSnapshot = $indexProvider->discover();
+$indexCatalogConnection = new PDO($dsn, 'root', $password, $options);
+$indexCatalogConnection->setAttribute(PDO::ATTR_STRINGIFY_FETCHES, true);
+$nativeIndexes = $indexCatalogConnection->query("SELECT INDEX_NAME, COLUMN_NAME, NON_UNIQUE, SEQ_IN_INDEX, SUB_PART,
+    INDEX_TYPE, COLLATION, NULLABLE, INDEX_COMMENT, COMMENT, IGNORED FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = 'arpcds' AND TABLE_NAME = 'index_facts'
+    ORDER BY BINARY INDEX_NAME, SEQ_IN_INDEX")->fetchAll(PDO::FETCH_ASSOC);
+same($indexSnapshot['indexes'], $nativeIndexes, 'native index catalog equivalence');
+$indexFacts = [];
+foreach ($indexSnapshot['indexes'] as $indexRow) {
+    $indexFacts[$indexRow['INDEX_NAME']][] = $indexRow;
+}
+same(count($indexFacts['ix_order']), 2, 'ordered index has two parts');
+same($indexFacts['ix_order'][0]['COLUMN_NAME'], 'label', 'prefix column');
+same((int)$indexFacts['ix_order'][0]['SUB_PART'], 8, 'prefix length');
+same($indexFacts['ix_order'][0]['COLLATION'], 'D', 'descending index part');
+same($indexFacts['ix_order'][1]['COLLATION'], 'A', 'ascending index part');
+same($indexFacts['ix_order'][0]['IGNORED'], 'YES', 'ignored index');
+same($indexFacts['ix_order'][0]['INDEX_COMMENT'], 'ordered prefix', 'index comment');
+same($indexFacts['ix_body'][0]['INDEX_TYPE'], 'FULLTEXT', 'fulltext index');
+same($indexProvider->physicalFromDiscovery($indexSnapshot), $indexProvider->observe(), 'index equivalence');
+$additional[] = 'informative-index-properties';
+echo 'PASS informative index properties' . PHP_EOL;
 $admin->exec("CREATE USER 'limited'@'%' IDENTIFIED BY '" . $password . "'");
 $admin->exec("GRANT SELECT(id) ON arpcds.items TO 'limited'@'%'");
 $limited = new PDO($dsn, 'limited', $password, $options);

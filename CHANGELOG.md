@@ -11,6 +11,7 @@ package. Contract versions and historical acceptance results are recorded separa
 - Experimental discovery retains native table properties and additional column catalog attributes.
 - Experimental discovery retains native column defaults and generation expressions.
 - Experimental discovery retains native CHECK clauses and referential constraint actions.
+- Experimental discovery retains native index ordering, visibility and additional catalog attributes.
 
 - Scalar dictionary validation and exact numeric handling, CDS resolution and physical metadata observation.
 - Neutral LIST/GET execution and SQL read providers for MariaDB, MySQL, PostgreSQL and SQL Server.
